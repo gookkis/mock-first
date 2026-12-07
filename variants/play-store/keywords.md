@@ -56,7 +56,8 @@ If `docs/store/_tools/aso_odds.py` is missing, write it exactly as below (Python
 install). Run it with `python3 -I`.
 If it exists but has no `>Downloads<` anchor in `details()`, it is a pre-0.7.1 copy: replace it with this
 version (the old one read the age rating "3+" as installs in some countries and matched non-English
-searches against the English title).
+searches against the English title). Likewise if `norm()` still filters `[^a-z0-9 ]`: that pre-0.8.4 copy
+scores every Hangul, Japanese or Thai term as "all ten names start with it".
 
 ```python
 #!/usr/bin/env python3
@@ -181,12 +182,13 @@ def details(app_id):
 
 
 def norm(t):
-    return re.sub(r"[^a-z0-9 ]", " ", t.lower().replace("&", " and ")).split()
+    # \w keeps Hangul, kana/kanji, Thai, Cyrillic... (a-z only would empty every non-Latin title).
+    return re.sub(r"[^\w ]|_", " ", t.lower().replace("&", " and ")).split()
 
 
 def odds(term, holders):
     words = norm(term)
-    starts = sum(1 for h in holders if norm(h["title"])[: len(words)] == words)
+    starts = sum(1 for h in holders if words and norm(h["title"])[: len(words)] == words)
     # How passable the holders are, by reviews (the signal LazyASO found strongest: 10-99 ratings = x5).
     # Under 200 reviews a new app with steady ratings can pass it within months; 200-2,000 is a stretch.
     soft = sum(1 for h in holders if h["reviews"] < 200 or (h["age_days"] or 0) > 730)

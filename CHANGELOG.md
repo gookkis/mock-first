@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.4 — 2026-12-08
+
+- play-store:keywords: `aso_odds.py` `norm()` keeps non-Latin letters. Before, every Hangul/Japanese/Thai
+  title normalised to nothing, so "name starts with term" read 10/10 and the odds were wrong.
+
 ## 0.8.3 — 2026-11-25
 
 ### Added
