@@ -11,7 +11,9 @@ Google Play, Android permissions and Android storage. This command writes the iO
 from the code, shows the data inventory for confirmation, and only then writes the page on
 the site and the answer sheet.
 
-Result URL: `<site_url>/apps/<slug>/privacy-policy/` (trailing slash, as the site uses).
+Result URLs: `<site_url>/apps/<slug>/ios/privacy-policy/` (Indonesian, the default locale) and
+`<site_url>/en/apps/<slug>/ios/privacy-policy/` (English), trailing slash as the site uses. The
+Android page at `/apps/<slug>/privacy-policy/` stays as it is, so the Play Console URL never moves.
 
 ## Arguments
 
@@ -22,7 +24,7 @@ Result URL: `<site_url>/apps/<slug>/privacy-policy/` (trailing slash, as the sit
 | `--site <path>` | Path to the Astro site repo (`gookkis-web`). Default: `site_repo` in `~/.claude/portfolio.yml`. Stop if it is not set or the path does not exist. |
 | `--template <path>` | Existing page to copy the structure from. Default: the newest `src/pages/apps/*/privacy-policy.astro` in the site. |
 | `--contact <email>` | Contact address. Default: `publisher.yml` → `apple.review_contact.email`, else the template's address. |
-| `--separate` | Write a separate iOS page at `src/pages/apps/<slug>/ios/privacy-policy.astro` and leave the Android page untouched. Default: update the page so it covers both platforms, after showing the diff. |
+| `--shared` | Rewrite the existing page so one page covers both platforms, after showing the diff. Default: a separate iOS page at `src/pages/apps/<slug>/ios/privacy-policy.astro` and `src/pages/en/apps/<slug>/ios/privacy-policy.astro`, with the Android page untouched. |
 
 ## Step 1 — Read the app's data use from the code
 
@@ -86,8 +88,9 @@ comment and say so in the report.
 App Store privacy — <app>, <date>
 
 Site        <site path>, branch <name>, commit <sha>
-Page        src/pages/apps/<slug>/privacy-policy.astro (id + en)   [updated | new | separate]
-URL         <site_url>/apps/<slug>/privacy-policy/   HTTP <code>
+Pages       src/pages/apps/<slug>/ios/privacy-policy.astro, src/pages/en/apps/<slug>/ios/privacy-policy.astro
+URLs        <site_url>/apps/<slug>/ios/privacy-policy/   HTTP <code>
+            <site_url>/en/apps/<slug>/ios/privacy-policy/   HTTP <code>
 Answers     docs/store/<app>/app-privacy.md
 publisher   apple.privacy_url set
 Blockers    <PrivacyInfo mismatches, pages not live, missing site path>
