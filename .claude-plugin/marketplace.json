@@ -1,6 +1,6 @@
 {
   "name": "mock-first",
-  "description": "Visual-first spec workflows for Claude Code: agree on the screen before you write the code. Ships the core PRD -> mockup -> tasks -> code loop across seven platform profiles, plus three Android variants that build on each other.",
+  "description": "Visual-first spec workflows for Claude Code: agree on the screen before you write the code. Ships the core PRD -> mockup -> tasks -> code loop across seven platform profiles, plus three Android variants that build on each other and an App Store variant for iOS.",
   "owner": {
     "name": "Heri Kiswanto",
     "email": "heryoulie@gmail.com"
@@ -20,6 +20,11 @@
       "name": "play-store",
       "source": "./variants/play-store",
       "description": "From upload key to Send for review for one app module: signing, AdMob, screenshots, per-locale listing, Play Console, release, in-app products, ASO. Pulls in android-factory."
+    },
+    {
+      "name": "app-store",
+      "source": "./variants/app-store",
+      "description": "From Xcode project to Submit for Review for one iOS app: signing and API key, Simulator captures for iPhone and iPad, framed screenshots, per-locale metadata, App Store Connect setup (App Privacy, age rating, DSA), upload, TestFlight, in-app purchases, App Review replies, ASO. Uses the asc CLI where the API reaches, Chrome elsewhere."
     },
     {
       "name": "portfolio",

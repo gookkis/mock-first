@@ -71,6 +71,15 @@ comes with it:
 # ✔ installed portfolio (+ 3 dependencies: play-store, android-factory, mock-first)
 ```
 
+### The iOS variant
+
+| Install | You get | Pulls in |
+| --- | --- | --- |
+| `app-store@mock-first` | `/app-store:*` — signing, Simulator screenshots, keywords, listing, App Store Connect setup, upload, TestFlight, Submit for Review, App Review replies, ASO, and `ship` to run them all | `mock-first` |
+
+It stands alone (no Android plugin needed) and shares `docs/store/_tools/` and the theme with
+`play-store` when an app has an Android twin. Details: [docs/variants/app-store.md](docs/variants/app-store.md).
+
 `android-factory` **extends** `mock-first` rather than replacing it. Its commands are written
 as deltas: `/android-factory:break-task` adds the dependency map, the scope prefixes and the
 one-module-one-task-file rule on top of `/mock-first:break-task`, and takes its phase order

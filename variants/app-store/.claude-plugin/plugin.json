@@ -1,0 +1,25 @@
+{
+  "name": "app-store",
+  "version": "0.1.0",
+  "description": "Take one iOS/iPadOS app from Xcode project to Submit for Review: signing and API key, Simulator captures for iPhone 6.9\"/6.3\" and iPad 13\", framed screenshots, per-locale metadata, App Store Connect setup (App Privacy, age rating, DSA), archive and upload, TestFlight, in-app purchases, App Review replies, ASO. /app-store:ship runs it in order.",
+  "author": {
+    "name": "Heri Kiswanto",
+    "email": "heryoulie@gmail.com",
+    "url": "https://github.com/gookkis"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/gookkis/mock-first",
+  "repository": "https://github.com/gookkis/mock-first",
+  "keywords": [
+    "ios",
+    "app-store",
+    "app-store-connect",
+    "testflight",
+    "screenshots",
+    "aso"
+  ],
+  "dependencies": [
+    "mock-first"
+  ],
+  "commands": "./"
+}
