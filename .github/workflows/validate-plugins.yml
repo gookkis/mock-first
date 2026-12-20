@@ -38,7 +38,7 @@ jobs:
             ns=${ref%%:*}; ns=${ns#/}; cmd=${ref##*:}
             case "$ns" in
               mock-first) dir=commands ;;
-              android-factory|play-store|portfolio) dir="variants/$ns" ;;
+              android-factory|play-store|app-store|portfolio) dir="variants/$ns" ;;
               *) continue ;;
             esac
             if [ ! -f "$dir/$cmd.md" ]; then

@@ -1,5 +1,20 @@
 # Changelog
 
+## app-store 0.1.0 — 2026-12-20
+
+### Added
+
+- New plugin `app-store@mock-first` (`variants/app-store/`): the iOS counterpart of `play-store`.
+  `doctor`, `signing`, `admob`, `capture`, `enhance`, `keywords`, `listing`, `connect`, `release`,
+  `review`, `aso`, and `ship` to run them in order. Uses the `asc` CLI for everything the App Store
+  Connect API reaches and Claude in Chrome for the rest (app record, App Privacy, App Review messages).
+- `docs/store/_tools/appstore_odds.py` (written by `/app-store:keywords`): LazyASO-style odds from
+  App Store search hints and the iTunes Search API, standard library only.
+- `docs/store/_tools/templates/appstore-phone.html` / `appstore-ipad.html` (written by
+  `/app-store:enhance`) on the shared `render.mjs`.
+- Docs: `docs/variants/app-store.md`, the `app-store` section and the `apple:` block of
+  `publisher.yml` in `docs/COMMANDS.md`; CI resolves `/app-store:*` references.
+
 ## 0.8.4 — 2026-12-08
 
 - play-store:keywords: `aso_odds.py` `norm()` keeps non-Latin letters. Before, every Hangul/Japanese/Thai

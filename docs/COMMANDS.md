@@ -1,6 +1,6 @@
 # Command reference
 
-Every command in the four plugins, with its arguments and a usage example. The command files
+Every command in the five plugins, with its arguments and a usage example. The command files
 under [`commands/`](../commands/) and [`variants/`](../variants/) are the source of truth; this
 page is the quick lookup.
 
@@ -9,6 +9,7 @@ page is the quick lookup.
 | [`mock-first`](#mock-first--any-platform) | `prd` · `mockup` · `break-task` · `coding` · `revise` · `review` · `adopt` |
 | [`android-factory`](#android-factory--android-apps-and-multi-module-projects) | `build-app` · `new-app` · `adopt` · `docs` · `prd` · `break-task` · `coding` · `revise` |
 | [`play-store`](#play-store--from-screenshots-to-a-release) | `doctor` · `ship` · `signing` · `admob` · `capture` · `enhance` · `keywords` · `listing` · `aso` · `console` · `release` |
+| [`app-store`](#app-store--from-an-xcode-project-to-app-review) | `doctor` · `ship` · `signing` · `admob` · `capture` · `enhance` · `keywords` · `listing` · `aso` · `connect` · `release` · `review` |
 | [`portfolio`](#portfolio--the-site-entry-and-privacy-page) | `publish` · `privacy` · `sync` |
 
 `<app>` in the Android commands is a Gradle path (`:apps:tokoku`) or a module name (`tokoku`).
@@ -419,6 +420,116 @@ handles updates to a live app.
 
 ---
 
+## app-store — from an Xcode project to App Review
+
+The iOS counterpart of `play-store`, for one app target (XcodeGen or plain Xcode). Run `doctor`
+once per machine. `ship` runs the rest in order; each step also works alone. `<app>` is the
+app target name, or the project folder for a one-app repo. Uses the
+[`asc`](https://github.com/rorkai/App-Store-Connect-CLI) CLI where the public App Store Connect
+API reaches, and Claude in Chrome (signed in by you) for the rest.
+
+### `/app-store:doctor`
+
+Checks Xcode 26+, the iOS Simulator runtime and store-size Simulators, XcodeGen, `asc`, the
+API key file (exists, outside the repo — never opened), Node + Playwright, and the project's
+team, bundle ids, versions and deployment target. Read-only.
+
+| Argument | Meaning |
+| --- | --- |
+| `--system` / `--project` | Only that half. |
+| `--fix` | Offer the safe project-local fixes (Playwright, `xcodegen generate`, Simulators). |
+
+### `/app-store:ship`
+
+signing → privacy page → AdMob → keywords → listing → iPhone 6.3"/6.9" + iPad 13" captures →
+enhance → App Store Connect → upload, TestFlight, Submit for Review.
+
+| Argument | Meaning |
+| --- | --- |
+| `<app>` | Required. |
+| `--from <step>` / `--until <step>` | `signing`, `privacy`, `admob`, `keywords`, `listing`, `capture`, `enhance`, `connect`, `release`. |
+| `--testflight` | Stop at TestFlight; no submission. |
+| `--ask` | Each sub-command asks where it normally would. |
+
+```bash
+/app-store:ship Retrova
+/app-store:ship Retrova --from connect --testflight
+```
+
+### `/app-store:signing`
+
+Team, bundle id and capabilities (code ↔ entitlements ↔ App ID), automatic signing through the
+API key, encryption flag, privacy manifest basics; proves the Release export is signed
+`Apple Distribution` with an App Store profile. `--verify` changes nothing.
+
+### `/app-store:admob`
+
+AdMob iOS app + one unit per format the code loads (Chrome), ids in the git-ignored
+`Config.xcconfig`, `GADApplicationIdentifier`, `SKAdNetworkItems`, ATT and UMP before any ad.
+`--gdpr` attaches the consent and IDFA messages.
+
+### `/app-store:capture`
+
+Simulator captures per locale at native store sizes: iPhone 6.3" (1206×2622, required),
+6.9" (1320×2868), iPad 13" (2064×2752). Screens reached by deep link, a DEBUG launch argument
+or a UI test, listed in `docs/store/<app>/appstore/screens.yml`.
+
+| Argument | Meaning |
+| --- | --- |
+| `--locale <a,b>` · `--device <slot>` · `--screen <id>` | Narrow the run. |
+| `--appearance light\|dark` · `--no-build` | |
+
+### `/app-store:enhance`
+
+Framed, captioned screenshots at the exact slot sizes, JPEG without alpha, sharing
+`docs/store/_tools/render.mjs` and the theme with `/play-store:enhance`.
+`--style bleed|clean|tilt|plain`, `--vary`, `--device`, `--locale`, `--screen`.
+
+### `/app-store:keywords`
+
+Demand from App Store search hints, top-10 holders from the iTunes Search API, LazyASO-style
+odds, go/maybe/skip/long-tail; drafts name, subtitle and the 100-byte keywords field.
+`--terms`, `--country US,ID`, `--names`.
+
+### `/app-store:listing`
+
+Per-locale metadata in `asc`'s layout (`docs/store/<app>/appstore/metadata/`), budgets checked by
+script, URLs checked, `PrivacyInfo.xcprivacy` completed, and `connect.md`: age rating, App
+Privacy, pricing, IAPs, export compliance, DSA, review contact and notes.
+`--locale`, `--version`, `--notes`, `--from <file>`, `--push`.
+
+### `/app-store:connect`
+
+App Store Connect from the answer sheet: app record, App Information and age rating, App
+Privacy (published), pricing and availability, IAPs/subscriptions, version page (metadata,
+screenshots, review details). Stops before any build or submission.
+`--only record|info|privacy|pricing|products|version`, `--update`, `--no-asc`.
+
+### `/app-store:release`
+
+Preflight (versions, privacy manifest, purpose strings, banned words, smoke test as a new
+user, iPad), archive, upload, processing, TestFlight internal, attach build and first IAPs,
+`asc validate`, Submit for Review — running it is the go-ahead.
+`--testflight`, `--no-review`, `--build <n>`, `--phased`, `--products`.
+
+```bash
+/app-store:release Retrova --testflight
+/app-store:release Retrova
+```
+
+### `/app-store:review`
+
+Reads the real status, plans fixes per guideline (metadata vs new build), drafts the reply,
+and with `--send` sends it and resubmits; `--expedite "<reason>"` drafts an expedited
+request; `--release` releases an approved Manual version.
+
+### `/app-store:aso`
+
+Read-only audit of indexed fields, keyword bytes, policy risk, locales, screenshots and the
+rating prompt, with competitors from the iTunes lookup API. `--live`, `--competitors`, `--country`.
+
+---
+
 ## portfolio — the site entry and privacy page
 
 ### `/portfolio:publish`
@@ -504,4 +615,16 @@ art: "how illustrations and icons are made (e.g. a local image-generation workfl
 review_checklist:                    # your recurring revisions; checked before hand-off
   - "UI reads as a paid, production app, not a template"
   - "no emoji used as icons or decoration"
+apple:                               # app-store:* only
+  team_id: ABCDE12345
+  seller: Example Studio
+  asc_key_id: XXXXXXXXXX             # App Store Connect API key, App Manager role
+  asc_issuer_id: 00000000-0000-0000-0000-000000000000
+  asc_key_path: ~/.appstoreconnect/private_keys/AuthKey_XXXXXXXXXX.p8   # path only
+  support_url: https://example.com/support/
+  privacy_url: https://example.com/apps/{slug}/privacy-policy/
+  review_contact: { first: Ana, last: Example, phone: "+62 812 0000 0000", email: review@example.com }
+  copyright: "{year} Example Studio"
+  dsa: trader                        # trader | non-trader
+  testflight_group: Internal
 ```
