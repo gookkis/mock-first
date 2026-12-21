@@ -1,5 +1,5 @@
 ---
-description: Turn raw captures into Play Store marketing screenshots (frame, background, caption) and the feature graphic
+description: Turn raw captures into Play Store marketing screenshots (frame, background, caption) and the feature graphic, in a template kit picked for the app's category and confirmed by the owner
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(date*), Bash(mkdir*), Bash(ls*), Bash(cat*), Bash(node*), Bash(npx*), Bash(npm*), Bash(test*), Bash(cp*), Bash(python3*)
 ---
 
@@ -26,12 +26,17 @@ Read `$ARGUMENTS`:
 number the captures in strip order (the first one is the device shared with the hero). RTL locales are mirrored (Play's carousel runs right-to-left there). |
 | `--vary` | Vary the layout screen by screen (`showcase.html`): a hero first, then `bleed`, `float`, `tilt`, `clean`, `zoom` (callout on a detail), `duo` (two screens), optional `panorama` background running across the set. Default when `theme.yml` has `vary: true`, which new themes get. |
 | `--variants <2\|3>` | Render 2–3 alternative sets (A, B, C: different layout sequence, panorama on/off, light surface) side by side for the owner to choose, plus one contact sheet per set. |
+| `--kit <name>` | A template kit (Step 2b): `studio`, `arcade`, `ledger`, `pulse`, `calm`, `bright` — background mode, decoration, font and every screen's layout in one name. Saved to `theme.yml` as `kit:`. `--kit list` prints the Step 2b table and stops. |
 | `--pick <A\|B\|C>` | Promote one variant set into `out/<locale>/` and record it in `theme.yml` (`variant:`), so later runs reproduce it. |
 | `--screen <id>` | Only this screen. Repeatable. |
 | `--feature` | Only the feature graphic. |
 | `--tablet [7\|10]` | `10` (default for a bare `--tablet`): `raw-tablet/` → `out-tablet/` at 2560x1440 with `tablet.html`. `7`: `raw-tablet7/` → `out-tablet7/` at **1080x1920** with `tablet7.html`. Play accepts only 16:9 or 9:16 for screenshots — a 1200x1920 render (the 7" AVD's own size) is rejected. |
 | `--png` | Output 24-bit PNG instead of JPEG. |
 | `--dry-run` | Write the job file and the HTML for the first screen, open nothing, render nothing. |
+
+**No look argument** (none of `--style`, `--kit`, `--vary`, `--variants`) and no `kit:` in
+`theme.yml`: Step 2b picks the kit that fits the app's category, renders a preview and asks the
+owner to confirm it before the whole set is rendered.
 
 ## Absolute rules
 
@@ -105,6 +110,54 @@ pillink: "#0B1F1D"        # text on the sticker [#111111]
 hero_style: normal        # normal | italic (the hero title) [normal]
 shot_ratio: 2.2222        # capture height / width: 2400/1080 phones [default]; 1.7778 for 1080x1920 captures
 ```
+
+## Step 2b — Template kit (picked by category, confirmed by the owner)
+
+A **kit** is a complete look for the set: background mode, decoration, display font and the
+layout of every screen position. Kits render with `kit.html` (Step 4), any portrait size, so
+the Play and App Store sets of one app can share a kit. They follow the patterns the paid
+template galleries sort by App Store category (cinematic full-bleed for photo apps,
+candy-bright bands for games, flat colour with callouts for finance, a device spanning two
+screenshots for fitness, soft light sets for productivity). Kits are original CSS, never copied
+artwork or a named product's look.
+
+| Kit | Mode | Decor | Font | Layouts by position (1 → 6, then repeat 2 → 6) | Fits |
+|---|---|---|---|---|---|
+| `studio` | `dark` (near-black, brand glows) | `blobs` | theme | `hero, cinema, callout, tilt, cinema, float` | Photo & Video / Photography, Graphics & Design / Art & Design, Video players & editors, Entertainment (streaming) |
+| `arcade` | `pop` (flat brand colour) | `sparkles` | Baloo 2 | `hero, band, tilt, band, callout, band` | Games, Kids / Family, Entertainment (playful), Comics |
+| `ledger` | `solid` (flat bg1) | `none` | Inter | `hero, callout, float, callout, tilt, float` | Finance, Business, Shopping, Developer Tools, Medical |
+| `pulse` | `dark` | `sparkles` | Archivo | `spread-l, spread-r, band, callout, bleed, tilt` | Health & Fitness, Sports |
+| `calm` | `pastel` (white tinted by bg1/bg2, dark text) | `blobs` | DM Sans | `hero, float, callout, float, bleed, float` | Productivity, Utilities / Tools, Reference, Lifestyle, Weather, Navigation / Maps, Books, News, Personalization |
+| `bright` | `gradient` (bg1 → bg2) | `blobs` | theme | `hero, bleed, float, tilt, callout, bleed` | Education, Social / Communication, Travel, Food & Drink, Music & Audio, and the fallback |
+
+Layouts: `hero` (icon, big title, device), `bleed` (device cut off at the bottom), `float`
+(whole device, smaller), `tilt` (−7°), `cinema` (the capture itself blurred and darkened as the
+background), `band` (headline on a tilted accent band, uppercase), `callout` (device to the left,
+a ringed circle magnifies a spot of the same capture), `spread-l`/`spread-r` (one big tilted
+device across two neighbouring images: give both the same capture and one caption each).
+
+Choosing:
+
+1. An explicit `--kit`, `--style`, `--vary` or `--variants` wins; so does `kit:` in
+   `theme.yml` (a choice already confirmed). Then skip the rest of this step.
+2. Otherwise find the category: the listing or console answer sheet (`listing.md`,
+   `console.md`, App Store `connect.md` "Category"), else the PRD's one-line description.
+   Map it with the table; a category that fits two rows takes the first; nothing fits →
+   `bright`.
+3. Render a **preview** of the recommended kit and the runner-up (the next row a reasonable
+   owner might want — e.g. `bright` for a photo app, `calm` for finance): the first three screens
+   of the first locale into `out/<locale>/kit-preview/<kit>/`, plus one `contact.html` sheet per
+   kit. Open both sheets.
+4. **Ask** (AskUserQuestion, one question): the recommended kit first with "(Recommended)"
+   and the category reason, the runner-up, and "Keep the current look" (the theme's
+   `style`/`vary`). Name the preview sheet paths in the question.
+5. Write the answer to `theme.yml` as `kit: <name>` (or leave it out for "keep"), then render
+   the whole set. Later runs reuse it without asking; `--kit` changes it.
+
+Per screen, the caption file may add `layout:` (overrides the kit's position) and
+`zoom: { x: 50, y: 35, w: 44 }` — the centre of the magnified spot and its width, in percent of
+the capture — for `callout`. Without `zoom`, look at the capture and pick the detail the
+headline names; never magnify empty space or the status bar.
 
 ## Step 3 — Captions (`docs/store/<app>/captions.<locale>.yml`)
 
@@ -352,6 +405,118 @@ The varied phone template (`--vary`, `--variants`). Same 1080x1920 canvas and va
   <div class="device back"><div class="screen"><img src="{{shot2}}" alt=""></div></div>
   <div class="device"><div class="screen"><img src="{{shot}}" alt=""></div></div>
   <div class="callout" style="background-image: url('{{shot}}')"></div>
+</body></html>
+```
+
+### `docs/store/_tools/templates/kit.html`
+
+The Step 2b kits. Any portrait canvas: lengths scale with the width (`--u`) and height (`--v`).
+
+```html
+<!doctype html>
+<html class="{{mode}}"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family={{font}}:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* Template kits for store screenshots (shared by /play-store:enhance and /app-store:enhance).
+     One portrait canvas of any size: lengths use --u (1% of width) and --v (1% of height).
+     html class = mode: gradient | solid | dark | pastel | pop
+     body class = layout: hero | bleed | float | tilt | cinema | band | callout | spread-l | spread-r
+                  + decor-<none|blobs|sparkles|dots>
+     Vars: w h font bg1 bg2 text accent frame headline highlight sub shot icon
+           ar (capture height / width), rc (frame corner as a share of device width: phone .13, tablet .05)
+           zs zpx zpy (callout: background-size %, background-position % of the magnified spot) */
+  :root { --u: calc({{w}}px / 100); --v: calc({{h}}px / 100); --ar: {{ar}}; --rc: {{rc}};
+          --fs: min(calc(var(--u) * 8.2), calc(var(--v) * 4.1)); }
+  html, body { margin: 0; width: {{w}}px; height: {{h}}px; overflow: hidden; }
+  body { position: relative; font-family: "{{font}}", -apple-system, system-ui, sans-serif; color: {{text}}; }
+
+  /* ---- modes ---- */
+  html.gradient body { background: linear-gradient(160deg, {{bg1}} 0%, {{bg2}} 100%); }
+  html.solid body    { background: {{bg1}}; }
+  html.dark body     { background: radial-gradient(70% 45% at 15% 5%, color-mix(in srgb, {{bg1}} 45%, transparent), transparent 70%),
+                                   radial-gradient(60% 40% at 95% 95%, color-mix(in srgb, {{bg2}} 40%, transparent), transparent 70%), #0E0D12; }
+  html.pastel body   { background: linear-gradient(170deg, color-mix(in srgb, {{bg1}} 14%, #fff) 0%, color-mix(in srgb, {{bg2}} 18%, #fff) 100%); }
+  html.pop body      { background: radial-gradient(circle at 50% 120%, {{bg2}} 0%, transparent 60%), {{bg1}}; }
+
+  /* ---- decor ---- */
+  .deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .deco i { position: absolute; display: none; }
+  .decor-blobs .deco .b { display: block; border-radius: 50%; filter: blur(calc(var(--u) * 6)); opacity: .55; }
+  .decor-blobs .deco .b1 { width: calc(var(--u) * 70); height: calc(var(--u) * 70); left: calc(var(--u) * -25); top: calc(var(--v) * 30); background: {{accent}}; opacity: .35; }
+  .decor-blobs .deco .b2 { width: calc(var(--u) * 60); height: calc(var(--u) * 60); right: calc(var(--u) * -20); top: calc(var(--v) * 4); background: {{bg2}}; }
+  .decor-sparkles .deco .s, .decor-dots .deco .s { display: block; background: {{accent}};
+         clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  .deco .s1 { width: calc(var(--u) * 9); height: calc(var(--u) * 9); left: calc(var(--u) * 5); top: calc(var(--v) * 4); }
+  .deco .s2 { width: calc(var(--u) * 5); height: calc(var(--u) * 5); right: calc(var(--u) * 8); top: calc(var(--v) * 16); }
+  .deco .s3 { width: calc(var(--u) * 7); height: calc(var(--u) * 7); right: calc(var(--u) * 4); top: calc(var(--v) * 58); }
+  .decor-dots .deco .d { display: block; inset: 0; opacity: .16;
+         background-image: radial-gradient(currentColor calc(var(--u) * .5), transparent calc(var(--u) * .55));
+         background-size: calc(var(--u) * 4) calc(var(--u) * 4);
+         -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 45%); }
+
+  /* ---- caption ---- */
+  .top { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); bottom: calc(var(--v) * 78.5);
+         max-height: calc(var(--v) * 20); display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+         gap: calc(var(--fs) * .28); text-align: center; z-index: 3; font-size: var(--fs); }
+  .headline { font-size: var(--fs); font-weight: 800; line-height: 1.06; letter-spacing: -0.02em; }
+  .headline em { font-style: normal; white-space: nowrap; box-shadow: inset 0 calc(var(--fs) * -.2) 0 {{accent}}; }
+  .sub { font-size: calc(var(--fs) * .44); font-weight: 500; line-height: 1.3; opacity: .85; max-width: 92%; }
+  html.pastel .headline em { box-shadow: inset 0 calc(var(--fs) * -.22) 0 color-mix(in srgb, {{accent}} 70%, #fff); }
+
+  /* ---- device ---- */
+  .device { position: absolute; z-index: 2; left: 50%; width: var(--dw); transform: translateX(-50%);
+            background: {{frame}}; padding: calc(var(--dw) * .022); border-radius: calc(var(--dw) * var(--rc));
+            box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 10) rgba(0,0,0,.38); }
+  .screen { width: 100%; aspect-ratio: 1 / var(--ar); border-radius: calc(var(--dw) * (var(--rc) - .02)); overflow: hidden; background: #000; }
+  .screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  html.dark .device, html.pop .device { outline: calc(var(--u) * .35) solid rgba(255,255,255,.22); }
+  html.pastel .device { box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 9) color-mix(in srgb, {{bg2}} 35%, transparent); }
+
+  body { --dw: calc(var(--u) * 80); }
+  .bleed .device, .cinema .device, .band .device { top: calc(var(--v) * 24); }
+  .float .device { --dw: min(calc(var(--u) * 72), calc(var(--v) * 70 / var(--ar))); top: calc(var(--v) * 25); }
+  .tilt .device  { top: calc(var(--v) * 26); transform: translateX(-50%) rotate(-7deg); }
+  .hero .top { bottom: calc(var(--v) * 67); max-height: calc(var(--v) * 22); }
+  .hero .headline { font-size: calc(var(--fs) * 1.12); }
+  .hero .icon { display: block; position: absolute; z-index: 3; left: 50%; top: calc(var(--v) * 4.5);
+                width: calc(var(--u) * 17); height: calc(var(--u) * 17); margin-left: calc(var(--u) * -8.5);
+                border-radius: 22.37%; overflow: hidden; box-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 4) rgba(0,0,0,.3); }
+  .hero .device { --dw: calc(var(--u) * 74); top: calc(var(--v) * 35); }
+  .icon { display: none; } .icon img { width: 100%; height: 100%; }
+
+  /* cinema: the capture itself, blurred and darkened, fills the background */
+  .bgshot { display: none; position: absolute; inset: calc(var(--u) * -10); z-index: 1;
+            background: url("{{shot}}") center / cover; filter: blur(calc(var(--u) * 4)) brightness(.42) saturate(1.3); }
+  .cinema .bgshot { display: block; }
+  .cinema .top { color: #fff; }
+
+  /* band: chunky caption on a tilted accent band */
+  .band .headline { display: inline-block; background: {{accent}}; color: {{frame}}; padding: calc(var(--fs) * .18) calc(var(--fs) * .42);
+                    border-radius: calc(var(--fs) * .2); transform: rotate(-3deg); font-weight: 800; text-transform: uppercase;
+                    font-size: calc(var(--fs) * .92); box-shadow: calc(var(--u) * .8) calc(var(--u) * .8) 0 rgba(0,0,0,.25); }
+  .band .headline em { box-shadow: none; color: inherit; }
+
+  /* callout: device to one side, a magnified spot of the same capture in a ringed circle */
+  .callout .device { left: calc(var(--u) * 6); transform: none; --dw: calc(var(--u) * 70); top: calc(var(--v) * 25); }
+  .zoom { display: none; position: absolute; z-index: 4; right: calc(var(--u) * 4); top: calc(var(--v) * 50);
+          width: calc(var(--u) * 46); height: calc(var(--u) * 46); border-radius: 50%;
+          background: url("{{shot}}") {{zpx}}% {{zpy}}% / {{zs}}% auto no-repeat #fff;
+          border: calc(var(--u) * 1.4) solid {{accent}}; box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 7) rgba(0,0,0,.4); }
+  .callout .zoom { display: block; }
+
+  /* spread: one big tilted device across two neighbouring screenshots (-l = left image, -r = right image) */
+  .spread-l .device, .spread-r .device { --dw: calc(var(--u) * 88); top: calc(var(--v) * 27); }
+  .spread-l .device { left: 100%; transform: translateX(-50%) rotate(-8deg); }
+  .spread-r .device { left: 0; transform: translateX(-50%) rotate(-8deg); }
+  .spread-l .top, .spread-r .top { align-items: flex-start; text-align: left; }
+</style></head>
+<body class="{{layout}} decor-{{decor}}">
+  <div class="bgshot"></div>
+  <div class="deco"><i class="b b1"></i><i class="b b2"></i><i class="s s1"></i><i class="s s2"></i><i class="s s3"></i><i class="d"></i></div>
+  <div class="icon"><img src="{{icon}}" alt=""></div>
+  <div class="top" data-check="top"><div class="headline"><span>{{headline}} <em>{{highlight}}</em></span></div><div class="sub">{{sub}}</div></div>
+  <div class="device"><div class="screen"><img src="{{shot}}" alt=""></div></div>
+  <div class="zoom"></div>
 </body></html>
 ```
 
@@ -726,6 +891,16 @@ width: 1000px; font-size: 96px; text-align: left`.
    C = `extra: light` (`surface`/`ink`) with `clean`/`float` only. Then one `contact.html`
    job per set → `out/<locale>/variants/contact-<X>.jpg`, label `<App> — set <X>`.
    Nothing lands in `out/<locale>/` until `--pick`.
+   **With a kit** (Step 2b) use `kit.html` for every screen. `vars`: the theme colours,
+   `font` (the kit's, or the theme's when the kit says "theme"), `mode`, `decor`, `layout`
+   (the kit's sequence by position, a caption's `layout:` wins), `w`/`h` (canvas), `ar`
+   (capture height ÷ width), `rc` (corner share of the device width: `.13` phone, `.05`
+   tablet), `headline`, `highlight`, `sub`; `images`: `shot`, `icon`. Mode `pastel` sets `text`
+   to `ink` from `theme.yml` (default `#17121A`) — white text on a pastel fails contrast.
+   `callout` adds the spot as background maths (zx, zy = centre, zw = width, all % of the
+   capture; zh = zw ÷ ar): `zs` = 10000 ÷ zw, `zpx` = (zx − zw/2) ÷ (100 − zw) × 100,
+   `zpy` = (zy − zh/2) ÷ (100 − zh) × 100. A `spread-l`/`spread-r` pair uses the same `shot`.
+   Landscape canvases (tablet 2560x1440) keep `tablet.html`; borrow the kit's colours only.
 2. Feature graphic (unless `--screen` limits the run): `feature.html`, 1024x500,
    `out/<locale>/featureGraphic.<ext>`, `shot` = the first screen's capture, `tagline` from
    the captions file (fallback `theme.yml`).
