@@ -57,7 +57,7 @@ apple:
 | S2 | Xcode | `xcodebuild -version` | **Xcode 26 or later** — App Store Connect has refused builds from older SDKs since 28 Apr 2026. From April 2027 the floor is expected to become Xcode 27 / iOS 27 SDK; say so when the date is past 2027-03. |
 | S3 | Active developer dir | `xcode-select -p` | points inside `Xcode*.app`, not `/Library/Developer/CommandLineTools` (that has no `simctl`, no SDKs) |
 | S4 | iOS Simulator runtime | `xcrun simctl list runtimes` | an iOS runtime matching the Xcode major version |
-| S5 | Store-size Simulators | `xcrun simctl list devicetypes` | one iPhone **6.9"** (iPhone 17 Pro Max / 16 Pro Max / 16 Plus), one **6.3"** (iPhone 17 / 17 Pro / 16 Pro), one **iPad 13"** (iPad Pro 13-inch (M5/M4) or iPad Air 13-inch). WARN when only the type exists and no device was created — `/app-store:capture` creates it. |
+| S5 | Store-size Simulators | `xcrun simctl list devicetypes` | one iPhone **6.9"** (iPhone 17 Pro Max / 16 Pro Max / 16 Plus), one **6.3"** (iPhone 17 / 17 Pro / 16 Pro), one **iPad 13"** (iPad Pro 13-inch (M5/M4) or iPad Air 13-inch), **iPhone Duo** (device type `iPhone-Duo` **and** its own runtime — `xcrun simctl list runtimes -j`, the iOS runtime whose `supportedDeviceTypes` has "iPhone Duo"; required for every app, owner rule), and an **Apple Watch** type + a **watchOS runtime** when the project has a watchOS target. WARN when only the type exists and no device was created — `/app-store:capture` creates it. MISSING runtime → print `xcodebuild -downloadPlatform iOS` / `watchOS` for the owner. |
 | S6 | Python 3 | `python3 --version` | 3.9+ (`/app-store:keywords`, `/app-store:listing` budget checks) |
 | S7 | Node.js + npm | `node --version`, `npm --version` | Node 18+ (`/app-store:enhance`) |
 

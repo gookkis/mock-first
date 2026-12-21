@@ -25,7 +25,7 @@ Two engines, chosen per step:
 | `/app-store:doctor` | Xcode 26+, Simulator runtime and store-size Simulators, XcodeGen, `asc`, the API key file (exists, outside the repo — never opened), Node + Playwright, and the project's team, ids, versions, deployment target. Read-only; `--fix` for project-local fixes. |
 | `/app-store:signing <app>` | Team, bundle id, capabilities (code ↔ entitlements ↔ App ID), automatic signing through the API key, `ITSAppUsesNonExemptEncryption`, privacy-manifest basics; proves the Release export signs `Apple Distribution` with an App Store profile. |
 | `/app-store:admob <app>` | AdMob iOS app + one unit per format the code loads; ids in the git-ignored `Config.xcconfig`; `GADApplicationIdentifier`, `SKAdNetworkItems`, ATT and UMP before any ad; `--gdpr` messages. |
-| `/app-store:capture <app>` | Simulator captures per locale at native store sizes — iPhone 6.3" (required), 6.9", iPad 13" — with Apple's clean status bar; screens reached by deep link, DEBUG launch argument or UI test; every capture looked at. |
+| `/app-store:capture <app>` | Simulator captures per locale at native store sizes — iPhone 6.3" (required), 6.9", iPhone Duo outer + inner (every app), iPad 13", Apple Watch (with a Watch app), plus landscape UI for the header/search assets — with Apple's clean status bar; screens reached by deep link, DEBUG launch argument or UI test; every capture looked at. |
 | `/app-store:enhance <app>` | Framed, captioned screenshots at exact slot sizes, JPEG without alpha. Shares `docs/store/_tools/render.mjs` and `theme.yml` with `/play-store:enhance`, so both stores look like one product. |
 | `/app-store:keywords <app>` | LazyASO's method on App Store data: demand from App Store search hints, holders from the iTunes Search API, odds, go/maybe/skip/long-tail; drafts name, subtitle and the 100-byte keywords field. Python standard library, no account. |
 | `/app-store:listing <app>` | Metadata per locale in `asc`'s layout, budgets checked by script, URLs checked, `PrivacyInfo.xcprivacy` completed, and `connect.md`: age rating (incl. the 2026 questions), App Privacy, pricing, IAPs, export compliance, EU DSA, review contact and notes answering Apple's usual 2.1 questions up front. |
@@ -71,7 +71,9 @@ Two engines, chosen per step:
 |---|---|
 | iPhone screenshots | Required: **6.3" Dynamic Island medium, 1206×2622** (or 1179×2556). Optional 6.9": 1320×2868 / 1290×2796 / 1260×2736. 1–10 per slot per locale, PNG/JPEG, **no alpha**. |
 | iPad screenshots | Required if the app runs on iPad: **13", 2064×2752** (or 2048×2732). |
-| iPhone Duo | From April 2027 for apps built with the iOS 27.1 SDK: outer 1398×2034, inner 2007×2853. |
+| iPhone Duo | One `APP_IPHONE_DUO` set: outer 1398×2034, inner 2853×2007 landscape (2007×2853 portrait also accepted). Apple: required from April 2027 for apps built with the iOS 27.1 SDK; **this plugin: every app, from its first submission**, with a Duo compatibility gate in `/app-store:release`. Earns the "Made for iPhone Duo" badge. |
+| Apple Watch | Required when the app ships a Watch app: 416×496 (Series 10/11 46mm) or 422×514 (Ultra). |
+| Header / search results (iOS 27+) | Header 21:9 3840×1646 PNG (safe 1646×661 at 1097,493) · search 3:2 3840×2560 PNG/JPEG (safe 2168×1030 at 836,765) · or one universal 16:9 5244×2950 PNG (safe 1402×962 at 1921,660). No alpha; short localized text only; 4+ content. |
 | App icon | 1024×1024 PNG in the asset catalog, no alpha (optionally a layered Icon Composer `.icon`). |
 | App preview video | Optional, 15–30 s, per slot. |
 | Text | Name 30 · Subtitle 30 · Keywords 100 bytes · Promotional text 170 · Description 4,000 · What's New 4,000 · Review notes 4,000. |

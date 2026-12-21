@@ -1,5 +1,5 @@
 ---
-description: After the owner has tried and approved the iOS app, run the whole App Store pipeline in order — signing, privacy page, AdMob, keywords, listing, iPhone + iPad captures, screenshots, App Store Connect setup, upload, TestFlight, Submit for Review — stopping only where the owner must act
+description: After the owner has tried and approved the iOS app, run the whole App Store pipeline in order — signing, privacy page, AdMob, keywords, listing, iPhone, iPhone Duo, iPad and Watch captures, screenshots and header/search-results assets, App Store Connect setup, upload, TestFlight, Submit for Review — stopping only where the owner must act
 allowed-tools: all
 ---
 
@@ -47,8 +47,8 @@ live app use `/app-store:release` directly.
 | 3 | AdMob | `/app-store:admob <app> --gdpr` | real ids in the Release Info.plist; ATT + UMP before ads. Skip when no ads |
 | 4 | Keywords | `/app-store:keywords <app> --names` | a report per storefront; name/subtitle/keywords drafted |
 | 5 | Listing + answer sheet | `/app-store:listing <app>` | metadata within budget per locale; `connect.md`; privacy manifest complete |
-| 6 | Captures | `/app-store:capture <app>` | `raw/iphone63`, `raw/iphone69`, `raw/ipad13` (if iPad) per locale, every image looked at |
-| 7 | Screenshots | `/app-store:enhance <app>` then re-run `/app-store:listing <app>` to copy them | exact sizes, no alpha, captions match screens |
+| 6 | Captures | `/app-store:capture <app>` | `raw/iphone63`, `raw/iphone69`, `raw/duo-outer` + `raw/duo-inner` (always — every app ships Duo-ready), `raw/ipad13` (if iPad), `raw/watch` (if a Watch app), `raw/creative` per locale, every image looked at |
+| 7 | Screenshots | `/app-store:enhance <app>` then re-run `/app-store:listing <app>` to copy them | exact sizes, no alpha, captions match screens; header + search-results PNGs with key art inside the safe area |
 | 8 | App Store Connect | `/app-store:connect <app>` | record, App Information, age rating, App Privacy **published**, pricing, IAPs Ready to Submit, version page; `asc validate` blocks only on the build |
 | 9 | Release | `/app-store:release <app>` (`--testflight` passes through) | build VALID, in TestFlight internal, attached with first IAPs, **Waiting for Review** |
 | 10 | Record | — | commit store docs and metadata (no `.p8`, no `Config.xcconfig`, no `build/`) after a secret scan; push per `publisher.yml` `git`; progress notes updated |

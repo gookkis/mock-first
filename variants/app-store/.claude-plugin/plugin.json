@@ -1,7 +1,7 @@
 {
   "name": "app-store",
-  "version": "0.1.0",
-  "description": "Take one iOS/iPadOS app from Xcode project to Submit for Review: signing and API key, Simulator captures for iPhone 6.9\"/6.3\" and iPad 13\", framed screenshots, per-locale metadata, App Store Connect setup (App Privacy, age rating, DSA), archive and upload, TestFlight, in-app purchases, App Review replies, ASO. /app-store:ship runs it in order.",
+  "version": "0.2.0",
+  "description": "Take one iOS/iPadOS app from Xcode project to Submit for Review: signing and API key, Simulator captures for iPhone 6.9\"/6.3\", iPhone Duo, iPad 13\" and Apple Watch, framed screenshots and header/search-results assets, an iPhone Duo compatibility gate on every release, per-locale metadata, App Store Connect setup (App Privacy, age rating, DSA), archive and upload, TestFlight, in-app purchases, App Review replies, ASO. /app-store:ship runs it in order.",
   "author": {
     "name": "Heri Kiswanto",
     "email": "heryoulie@gmail.com",

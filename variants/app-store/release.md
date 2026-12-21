@@ -27,6 +27,9 @@ not name, no price change, no release to the public — on approval a Manual rel
 
 - **Only a build that passed Step 1.** A build number is used up the moment it is uploaded,
   even if processing fails — never reuse one.
+- **Every app ships iPhone Duo–compatible** (owner rule, 2026-12-21): the Step 1 Duo gate
+  passes and the version carries an iPhone Duo screenshot set. A failing Duo check is a stop
+  like any other — never "ship now, adapt later".
 - **Never cancel, remove or replace a submission that is waiting** unless the owner asks:
   each one puts the app at the back of the queue.
 - **One review submission per version.** Inspect before creating
@@ -60,7 +63,33 @@ not name, no price change, no release to the public — on approval a Manual rel
    - A rating request (`AppStore.requestReview` / `SKStoreReviewController`) after a real
      success, once — not a blocker, but a launch without one is a missed loop; say so.
    - Debug hooks from `/app-store:capture` sit inside `#if DEBUG`.
-6. **Release smoke test**: build Release for the Simulator
+6. **iPhone Duo compatibility** (owner rule — every app). Apple: from the iOS 27.1 SDK apps
+   fill the whole Duo display, toolbars and tab bars stand vertical under the status bar, and
+   a fold resizes the app mid-session; layouts built on device assumptions stretch, clip or
+   misplace content. Each item is a stop:
+   - **No screen-size or device assumptions** —
+     `grep -rnE 'UIScreen\.main|UIWindow\(frame|UIDevice\.current\.orientation|statusBarOrientation|interfaceOrientation|userInterfaceIdiom|horizontalSizeClass *== *\.regular|bounds\.(width|height) *== *[0-9]' --include='*.swift'`.
+     Every hit is replaced as Apple prescribes: view/window bounds (`GeometryReader`,
+     `onGeometryChange`) instead of `UIScreen.main`; width vs height of the view instead of
+     orientation; size classes or available space instead of idiom; `UIWindow(windowScene:)`;
+     `traitCollection.displayScale` / `@Environment(\.displayScale)`. A hit that is not layout
+     (e.g. a haptics check) gets a one-line comment saying why it stays.
+   - **No `UIRequiresFullScreen`** and no portrait-only lock that keeps the inner display
+     letterboxed: `UISupportedInterfaceOrientations` allows every orientation the iPad layout
+     allows.
+   - Size-dependent work lives where it re-runs on resize (`viewDidLayoutSubviews`,
+     `viewWillTransition(to:with:)`, SwiftUI geometry), so fold/unfold keeps state and layout.
+   - Xcode 27.1+ ships an agent skill for this: `xcrun agent skills export` then "get my app
+     ready for iPhone Duo" — run it when the grep finds anything; it finds most issues, not all.
+   - **Run it**: the Release build on the `AppStore Duo` Simulator, closed (outer display) and
+     open (inner) — `simctl io … screenshot --display=<id>` for each; open the images. The
+     inner display must show the regular-width layout filling the screen (no phone column with
+     empty sides); the outer must keep every control clear of the vertical status bar. Toggle
+     open/closed once mid-game in Device Hub: same screen, same state after the resize.
+   - The version has an **iPhone Duo** set (`asc screenshots list` shows `APP_IPHONE_DUO`);
+     missing → `/app-store:capture <app> --device duo-outer --device duo-inner`, then enhance
+     and connect.
+7. **Release smoke test**: build Release for the Simulator
    (`xcodebuild -configuration Release -destination 'platform=iOS Simulator,name=…'`), install,
    walk the main flow as a brand-new user, decline every permission prompt (features must stay
    reachable with a way to enable them), and on iPad if supported (iPadOS 26 windows the app —
@@ -140,8 +169,16 @@ When `connect.md` lists products not yet approved, they must ride with this vers
 
 - Subscriptions: `asc review submit … --subscription-group-id <id>` /
   `--subscription-id <id>` (Step 7) adds them.
-- One-time IAPs: Chrome → version page → **In-App Purchases and Subscriptions** → **Select**
-  → tick each → Done → Save (an app's **first** IAP has to be added this way).
+- One-time IAPs: the version page no longer has an IAP section (App Store Connect, Dec 2026)
+  and `asc review submit` sends the version alone. Build the submission by hand instead:
+  `asc review submissions-create --app <APP_ID> --platform IOS` →
+  `asc review items add --submission <SUB> --item-type appStoreVersions --item-id <VERSION_ID>` →
+  `asc review items add --submission <SUB> --item-type inAppPurchaseVersions --item-id <IAP_VERSION_ID>`
+  (`asc iap versions list --iap-id <IAP_ID>`) → `asc review items list --submission <SUB>` →
+  (`items add` and `submissions-submit` have no `--dry-run`: `asc validate` with 0 blocking is
+  the dry run; an item Apple refuses is reported and nothing is added) →
+  `asc review submissions-submit --id <SUB> --confirm`. One submission: a draft that already
+  exists is continued, never a second one created.
 - Check every product reads **Ready to Submit** with a review screenshot first
   (`asc validate iap --app <APP_ID>`, `asc validate subscriptions --app <APP_ID>`).
 
@@ -160,6 +197,19 @@ Release option and phased release are read back from the version page first: Man
 
 Then `asc review status --app <APP_ID>` must read **Waiting for Review** (it may show Ready
 for Review for a few minutes).
+
+**Adding the version to a submission is the real gate** — Apple checks there what
+`asc validate` does not, and lists every problem at once ("Associated errors"). Seen on a
+first submission (2026-12-21), each with its fix:
+- `A screenshot … is required … WATCH_SERIES_*` — the app ships a Watch app → `watch` slot in
+  `/app-store:capture`, upload as `APP_WATCH_SERIES_10` (416×496) or `APP_WATCH_ULTRA`.
+- `build is missing com.apple.developer.game-center key` although the iPhone app has it —
+  **every** executable in the build is checked: add the entitlement to the Watch app (and any
+  other app target) too, bump the build, re-archive. Confirm on Apple's side with
+  `asc build-bundles list --build-id <id>` (entitlements per executable).
+- `Achievement Localization … missing … Achievement Image` — every achievement needs an
+  image (512×512 or 1024×1024) in **every** localization, not only the first.
+Fix all of them, then add the version again.
 
 ## Step 8 — Report and record
 

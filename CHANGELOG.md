@@ -1,5 +1,26 @@
 # Changelog
 
+## app-store 0.2.0 — 2026-12-21
+
+### Added
+
+- **iPhone Duo on every app** (owner rule): `capture` slots `duo-outer` (1398×2034) and
+  `duo-inner` (2007×2853) from the iPhone Duo Simulator (`--display` per screen, Device Hub to
+  open it), `enhance` templates for both, `listing`/`connect` upload them as one
+  `APP_IPHONE_DUO` set, `doctor` checks the Duo device type and runtime, and `release` gets an
+  iPhone Duo compatibility gate (no screen-size/orientation/idiom assumptions, no
+  `UIRequiresFullScreen`, Release run closed and open) that blocks a release like any other check.
+- **Header and search-results creative assets** (iOS 27+): `capture` takes landscape UI
+  captures (`creative:` in `screens.yml`), `enhance` renders `header` (3840×1646),
+  `search` (3840×2560) or `universal` (5244×2950) PNGs inside Apple's art safe areas with a
+  guides check render, `connect` uploads them through the Asset Library and places them
+  (`PRODUCT_PAGE_HEADER_ASSET`, `APP_STORE_SEARCH_RESULTS_ASSET`).
+- **Apple Watch** slot (416×496 / 422×514) when the app ships a Watch app.
+- `release`: first IAP through `asc review submissions-create` + `asc review items add`
+  (the version page lost its IAP section), and the errors App Store Connect only reports when
+  the version joins a submission (Watch screenshots, Game Center entitlement in every
+  executable, achievement images in every localization).
+
 ## app-store 0.1.0 — 2026-12-20
 
 ### Added
