@@ -486,7 +486,8 @@ The Step 2b kits. Any portrait canvas: lengths scale with the width (`--u`) and 
 
   /* cinema: the capture itself, blurred and darkened, fills the background */
   .bgshot { display: none; position: absolute; inset: calc(var(--u) * -10); z-index: 1;
-            background: url("{{shot}}") center / cover; filter: blur(calc(var(--u) * 4)) brightness(.42) saturate(1.3); }
+            background: url("{{shot}}") center / cover; filter: blur(calc(var(--u) * 4)) brightness(.3) saturate(1.4); }
+  .cinema .bgshot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,13,18,.55), rgba(14,13,18,.2) 45%, rgba(14,13,18,.6)); }
   .cinema .bgshot { display: block; }
   .cinema .top { color: #fff; }
 
