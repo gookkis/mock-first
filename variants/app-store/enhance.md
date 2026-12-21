@@ -1,5 +1,5 @@
 ---
-description: Turn raw Simulator captures into App Store marketing screenshots (frame, background, caption) at the exact iPhone 6.9"/6.3", iPhone Duo outer/inner, iPad 13" and Apple Watch sizes, and build the product-page header and search-results creative assets (iOS 27+) inside Apple's safe areas
+description: Turn raw Simulator captures into App Store marketing screenshots (frame, background, caption) at the exact iPhone 6.9"/6.3", iPhone Duo outer/inner, iPad 13" and Apple Watch sizes, in a template kit picked for the app's category and confirmed by the owner, and build the product-page header and search-results creative assets (iOS 27+) inside Apple's safe areas
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(date*), Bash(mkdir*), Bash(ls*), Bash(cat*), Bash(node*), Bash(npx*), Bash(test*), Bash(cp*), Bash(sips*), Bash(python3*)
 ---
 
@@ -40,11 +40,16 @@ Creative assets (product page header, search results) are a separate output: see
 | `--device <slot>` | Only this slot. Repeatable. |
 | `--style bleed\|clean\|tilt\|plain` | Default `bleed` (device cut off at the bottom). `plain` = the raw capture with its alpha channel removed (`sips -s format jpeg -s formatOptions 95 <in> --out <out>.jpg`), nothing else. |
 | `--vary` | Alternate layouts screen by screen (bleed → clean → tilt), first one a hero with the app icon. Default when `theme.yml` has `vary: true`. |
+| `--kit <name>` | A template kit (Step 1b): `studio`, `arcade`, `ledger`, `pulse`, `calm`, `bright`. Saved to `theme.yml` as `kit:`; `--kit list` prints the catalogue and stops. |
 | `--screen <id>` | Only this screen. |
 | `--png` | PNG instead of JPEG. |
 | `--dry-run` | Write the job file and stop. |
 | `--creative` | Only the header / search-results assets. |
 | `--no-creative` | Skip them (default: build them when `raw/creative/` exists). |
+
+**No look argument** (none of `--style`, `--kit`, `--vary`) and no `kit:` in `theme.yml`:
+Step 1b picks the kit for the app's App Store category, renders a preview and asks the owner
+to confirm it before the whole set is rendered.
 
 ## Absolute rules
 
@@ -79,6 +84,54 @@ Creative assets (product page header, search results) are a separate output: see
    file, and use it. `highlight` (optional) is the keyword, drawn after the headline with the
    accent underline. Translate per locale;
    never leave English captions in another locale's set.
+
+## Step 1b — Template kit (picked by category, confirmed by the owner)
+
+A **kit** is a complete look for the set: background mode, decoration, display font and the
+layout of every screen position. Kits render with `kit.html` (written exactly as in `/play-store:enhance` Step 4, like `render.mjs`), any portrait size, so
+the Play and App Store sets of one app can share a kit. They follow the patterns the paid
+template galleries sort by App Store category (cinematic full-bleed for photo apps,
+candy-bright bands for games, flat colour with callouts for finance, a device spanning two
+screenshots for fitness, soft light sets for productivity). Kits are original CSS, never copied
+artwork or a named product's look.
+
+| Kit | Mode | Decor | Font | Layouts by position (1 → 6, then repeat 2 → 6) | Fits |
+|---|---|---|---|---|---|
+| `studio` | `dark` (near-black, brand glows) | `blobs` | theme | `hero, cinema, callout, tilt, cinema, float` | Photo & Video / Photography, Graphics & Design / Art & Design, Video players & editors, Entertainment (streaming) |
+| `arcade` | `pop` (flat brand colour) | `sparkles` | Baloo 2 | `hero, band, tilt, band, callout, band` | Games, Kids / Family, Entertainment (playful), Comics |
+| `ledger` | `solid` (flat bg1) | `none` | Inter | `hero, callout, float, callout, tilt, float` | Finance, Business, Shopping, Developer Tools, Medical |
+| `pulse` | `dark` | `sparkles` | Archivo | `spread-l, spread-r, band, callout, bleed, tilt` | Health & Fitness, Sports |
+| `calm` | `pastel` (white tinted by bg1/bg2, dark text) | `blobs` | DM Sans | `hero, float, callout, float, bleed, float` | Productivity, Utilities / Tools, Reference, Lifestyle, Weather, Navigation / Maps, Books, News, Personalization |
+| `bright` | `gradient` (bg1 → bg2) | `blobs` | theme | `hero, bleed, float, tilt, callout, bleed` | Education, Social / Communication, Travel, Food & Drink, Music & Audio, and the fallback |
+
+Layouts: `hero` (icon, big title, device), `bleed` (device cut off at the bottom), `float`
+(whole device, smaller), `tilt` (−7°), `cinema` (the capture itself blurred and darkened as the
+background), `band` (headline on a tilted accent band, uppercase), `callout` (device to the left,
+a ringed circle magnifies a spot of the same capture), `spread-l`/`spread-r` (one big tilted
+device across two neighbouring images: give both the same capture and one caption each).
+
+Choosing:
+
+1. An explicit `--kit`, `--style`, `--vary` or `--variants` wins; so does `kit:` in
+   `theme.yml` (a choice already confirmed). Then skip the rest of this step.
+2. Otherwise find the category: `appstore/connect.md` / `listing.md` "Category" (primary),
+   else the Android twin's `console.md`, else the PRD's one-line description.
+   Map it with the table; a category that fits two rows takes the first; nothing fits →
+   `bright`.
+3. Render a **preview** of the recommended kit and the runner-up (the next row a reasonable
+   owner might want — e.g. `bright` for a photo app, `calm` for finance): the first three screens
+   of the first locale on `iphone69` into `out/kit-preview/<kit>/`, plus one `contact.html` sheet per
+   kit. Open both sheets.
+4. **Ask** (AskUserQuestion, one question): the recommended kit first with "(Recommended)"
+   and the category reason, the runner-up, and "Keep the current look" (the theme's
+   `style`/`vary` on the `appstore-*.html` templates). Name the preview sheet paths in the question.
+5. Write the answer to `theme.yml` as `kit: <name>` (or leave it out for "keep"), then render
+   the whole set. Later runs reuse it without asking; `--kit` changes it.
+
+Per screen, the caption file may add `layout:` (overrides the kit's position) and
+`zoom: { x: 50, y: 35, w: 44 }` — the centre of the magnified spot and its width, in percent of
+the capture — for `callout`. Without `zoom`, look at the capture and pick the detail the
+headline names; never magnify empty space or the status bar.
 
 ## Step 2 — Tooling
 
@@ -152,9 +205,16 @@ Existing template files are the owner's; never overwrite them.
    that size instead — it is an accepted size for the same slot.
    `render.mjs` HTML-escapes every var, so markup in a caption shows as text: emphasis goes
    through `highlight`, never through tags.
-2. `--vary`: screen 1 `hero` (icon + headline), then cycle `bleed`, `clean`, `tilt`, never
+2. **With a kit** (Step 1b): `kit.html` for `iphone63`, `iphone69`, `ipad13` and `duo-outer`, with
+   the job vars of `/play-store:enhance` Step 5 ("With a kit"): canvas `w`/`h` = the slot size,
+   `ar` = the capture's height ÷ width (2.174 iPhone, 1.333 iPad, 1.455 Duo outer), `rc` = `.13`
+   iPhone, `.05` iPad, `.09` Duo outer. `duo-inner` is landscape: keep `appstore-duo.html` with
+   the kit's colours (`pastel` → light `bg1`/`bg2` and dark `text`). The Duo set has only three
+   positions per display, so the outer display takes positions 1–3 and the inner 4–6 of the kit
+   sequence; a `spread` pair must not be split across the two displays.
+3. `--vary`: screen 1 `hero` (icon + headline), then cycle `bleed`, `clean`, `tilt`, never
    the same layout twice in a row.
-3. Run from the project root: `node docs/store/_tools/render.mjs docs/store/<app>/appstore/.jobs.json`.
+4. Run from the project root: `node docs/store/_tools/render.mjs docs/store/<app>/appstore/.jobs.json`.
 
 ## Creative assets — product page header and search results
 

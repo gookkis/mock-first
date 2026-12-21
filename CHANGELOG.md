@@ -1,5 +1,22 @@
 # Changelog
 
+## app-store 0.3.0 · play-store 0.8.5 — 2026-12-21
+
+### Added
+
+- **Template kits for `enhance`** (both stores): six complete looks — `studio` (dark,
+  cinematic, photo & video), `arcade` (flat bright colour, uppercase bands, games and kids),
+  `ledger` (flat colour with magnifier callouts, finance/business/shopping), `pulse` (dark, one
+  device spanning the first two screenshots, health & fitness), `calm` (pastel, dark text,
+  productivity/utilities), `bright` (brand gradient, education/social and the fallback). One
+  shared template, `kit.html`, any portrait size, with new layouts `cinema`, `band`, `callout`
+  and `spread-l`/`spread-r`. Patterns follow how the paid template galleries sort designs by App
+  Store category; the CSS is original.
+- **No look argument → kit by category, confirmed**: `enhance` reads the app's category,
+  renders a three-screen preview of the recommended kit and the runner-up, asks the owner, and
+  stores the answer as `kit:` in `theme.yml`. `--kit <name>` picks one directly, `--kit list`
+  prints the catalogue.
+
 ## app-store 0.2.0 — 2026-12-21
 
 ### Added
