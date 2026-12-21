@@ -1,5 +1,5 @@
 ---
-description: Build the app for the iOS Simulator and capture raw App Store screenshots per locale on iPhone 6.9", iPhone 6.3" and iPad 13" — clean status bar, each screen reached by deep link, launch argument or UI test, every capture looked at
+description: Build the app for the iOS Simulator and capture raw App Store screenshots per locale on iPhone 6.9", iPhone 6.3", iPhone Duo (outer and inner display), iPad 13" and Apple Watch, plus the UI captures the header and search-results creative assets are built from — clean status bar, each screen reached by deep link, launch argument or UI test, every capture looked at
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(date*), Bash(mkdir*), Bash(ls*), Bash(cat*), Bash(test*), Bash(find*), Bash(sleep*), Bash(xcodegen*), Bash(xcodebuild*), Bash(xcrun simctl*), Bash(xcrun xcresulttool*), Bash(sips*), Bash(plutil*), Bash(python3*)
 ---
 
@@ -17,13 +17,18 @@ screenshot sizes — no resizing.
 |---|---|---|---|---|
 | `iphone63` | iPhone, Dynamic Island **medium** (6.3") | iPhone 17 / 17 Pro (or 16 Pro) | **1206×2622** (1179×2556 older) | **Required** |
 | `iphone69` | iPhone, Dynamic Island large (6.9") | iPhone 17 Pro Max (or 16 Pro Max) | 1320×2868 (1290×2796 older) | Optional, recommended — the biggest iPhones show it unscaled |
+| `duo-outer` | iPhone Duo, outer display (closed) | iPhone Duo (runtime `iOS 27.x … iPhone19-4`), `--display=1` | **1398×2034** | **Required — owner rule: every app ships Duo-ready** |
+| `duo-inner` | iPhone Duo, inner display (open) | iPhone Duo, `--display=3` | **2853×2007** (landscape when open) | **Required — owner rule** (both displays go into the one iPhone Duo set) |
 | `ipad13` | iPad 13" | iPad Pro 13-inch (M5) / (M4) | **2064×2752** (2048×2732 older) | **Required if the app runs on iPad** |
+| `watch` | Apple Watch | Apple Watch Series 11 (46mm) → 416×496, or Ultra 3/4 (49mm) → 422×514 | **416×496** | **Required when the app ships a Watch app** — App Store Connect refuses to add the version to a review submission without it (`WATCH_*` screenshot missing), although `asc validate` passes |
 
-Per Apple's Screenshot specifications page (read via app-store-kit, 2026-10-14). Blog posts
-from 2025–26 still call 6.9" the required size; trust the slots App Store Connect marks
-required on the version page over either. Apple scales the provided sets down for every
-smaller device. From **April 2027**, apps built with the iOS 27.1 SDK also need **iPhone Duo**
-sets (outer 1398×2034, inner 2007×2853) — add a slot here when a Duo Simulator ships.
+Per Apple's Screenshot specifications page (re-read 2026-12-21). Apple requires one iPhone
+set (Dynamic Island medium) and iPad 13" for iPad apps, and scales those down for smaller
+devices. **iPhone Duo** is its own set (`APP_IPHONE_DUO`, 1–10 images, either display, portrait
+or landscape), with no fallback from other iPhone sets: Apple makes it required from **April
+2027 for apps built with the iOS 27.1 SDK or later**, and a Duo set earns the product page's
+"Made for iPhone Duo" badge. **Owner rule: every app this plugin ships is Duo-compatible and
+carries a Duo set from its first submission**, so capture both Duo displays always.
 
 Simulator PNGs carry an **alpha channel**, and App Store Connect refuses screenshots with
 alpha. `raw/` keeps the original; `/app-store:enhance` (JPEG) removes it, and `--style plain`
@@ -35,7 +40,7 @@ converts too.
 |---|---|
 | `<app>` | Required. App target name, or the project folder for a one-app repo. |
 | `--locale <a,b>` | Locales to capture. Default: `locales:` in `screens.yml`, else every `.lproj` / String Catalog language the app ships. |
-| `--device <iphone63\|iphone69\|ipad13>` | Only these slots. Repeatable. Default: `iphone63`, `iphone69`, and `ipad13` unless the app is iPhone-only (`TARGETED_DEVICE_FAMILY` = `1`). |
+| `--device <iphone63\|iphone69\|duo-outer\|duo-inner\|ipad13\|watch\|creative>` | Only these slots. Repeatable. Default: `iphone63`, `iphone69`, `duo-outer`, `duo-inner`, `ipad13` unless the app is iPhone-only (`TARGETED_DEVICE_FAMILY` = `1`), `watch` when the project has a watchOS app target, and `creative`. |
 | `--screen <id>` | Only this screen. Repeatable. |
 | `--appearance light\|dark` | Default `light`. |
 | `--no-build` | Reuse the last Simulator build in `build/dd`. |
@@ -52,7 +57,12 @@ converts too.
   keyboard, English text in another locale, placeholder content, a debug overlay, or any
   mention of Android / Google Play is a failed capture. Fix and recapture.
 - Never erase or delete a Simulator the owner created. Create new ones named
-  `AppStore 6.3`, `AppStore 6.9`, `AppStore 13` and reuse them.
+  `AppStore 6.3`, `AppStore 6.9`, `AppStore Duo`, `AppStore 13`, `AppStore Watch` and reuse
+  them.
+- **A layout that does not adapt is a failed capture**, not a framing problem: content
+  letterboxed in the middle of the Duo's inner display, clipped under the vertical status bar
+  on the outer display, or stretched — stop and fix the app (see `/app-store:release` Step 1,
+  "iPhone Duo compatibility"), then recapture.
 - Run `date +%Y-%m-%d` for the date.
 
 ## Step 1 — Resolve the app
@@ -100,6 +110,13 @@ screens:
     via: uitest
     value: testPaywall
     devices: [iphone63, iphone69]          # optional: skip iPad for this one
+watch:                                     # only when the app ships a Watch app
+  - id: keeper
+    value: keeper                          # the Watch app reads -StoreDemoData / -StoreScreen too
+creative:                                  # UI for the header / search-results assets
+  - id: game
+    device: iphone69                       # reuse that slot's capture (default), or ipad13
+    orientation: portrait                  # landscape needs the Simulator rotated in Device Hub
 ```
 
 Up to **10** screens; the first three carry the listing (they show in search results).
@@ -110,6 +127,12 @@ Order = App Store order.
 1. `xcrun simctl list devices available -j` → find or create each slot:
    `xcrun simctl create "AppStore 6.3" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro <runtime>`
    (pick the device type id from `xcrun simctl list devicetypes`).
+   - **iPhone Duo**: `xcrun simctl create "AppStore Duo" com.apple.CoreSimulator.SimDeviceType.iPhone-Duo <runtime>`
+     — it runs only on its own runtime (`xcrun simctl list runtimes -j`: the iOS runtime whose
+     `supportedDeviceTypes` lists "iPhone Duo", e.g. `com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`).
+     Missing → `/app-store:doctor` (S5).
+   - **Apple Watch**: `xcrun simctl create "AppStore Watch" com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-11-46mm <watchOS runtime>`.
+     No watchOS runtime installed → owner action (`xcodebuild -downloadPlatform watchOS`, several GB).
 2. Boot: `xcrun simctl boot <udid>`; wait with `xcrun simctl bootstatus <udid> -b`.
 3. Clean look:
    ```sh
@@ -117,6 +140,17 @@ Order = App Store order.
      --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
    xcrun simctl ui <udid> appearance light
    ```
+
+4. **iPhone Duo displays.** `xcrun simctl io <udid> enumerate` lists the screens; the
+   outer display is 1398×2034 (`--display=1` on Xcode 27.3) and the inner 2853×2007
+   landscape (`--display=3`) — match by size, not by number. The device boots **closed**: the app shows
+   on the outer display and the inner one is black. `simctl` has no fold command (Xcode 27.3),
+   and powering a screen off with `simctl io … screenConfig power off` does not open it: the
+   owner opens the device once in **Device Hub** (`/Applications/Xcode.app/Contents/Applications/DeviceHub.app`,
+   the device's posture control) and closes it again for the outer set. Capture every outer
+   screen first, then ask once for "open", then every inner screen.
+5. The Mac's own region leaks into the status bar clock ("09.41"):
+   `xcrun simctl spawn <udid> defaults write -g AppleLocale en_US` before the first launch.
 
 ## Step 5 — Build and install (skip with `--no-build`)
 
@@ -144,9 +178,27 @@ For each slot × locale × screen:
 `via: uitest` screens: run the test once per slot × locale with
 `-testLanguage <lang> -testRegion <REGION>` and move the files into the same names.
 
+**iPhone Duo**: `--display=<outer|inner id>` on every `simctl io … screenshot`. Look for the
+layout the inner display deserves (the app's regular-width / iPad-like layout), not a phone
+column in the middle; on the outer display the status bar runs down the right edge and
+toolbars/tab bars stand vertical below it — nothing may hide under it.
+
+**Apple Watch**: build the watch scheme for `generic/platform=watchOS Simulator`, install the
+`.app` into `AppStore Watch`, launch with the same demo arguments (the Watch app needs its own
+`#if DEBUG` demo seed — it does not receive the iPhone's), and `simctl io … screenshot`.
+`watch` is not translated per caption; capture it per locale like the rest.
+
+**Creative** (`creative:` in `screens.yml`): the UI layer of the search-results asset.
+Portrait (default) reuses the named slot's capture of that screen — nothing new is captured,
+`/app-store:enhance` reads `raw/<device>/<locale>/NN-<id>.png`. Landscape needs a new capture:
+`simctl` cannot rotate a Simulator (Xcode 27.3), so the owner rotates it once in Device Hub,
+then one capture per locale goes to `raw/creative/<locale>/<id>.png` (`ipad13` 2752×2064 or
+`duo-inner` 2853×2007).
+
 ## Step 7 — Wrap up
 
-1. `xcrun simctl status_bar <udid> clear` and shut down the Simulators this run booted.
+1. `xcrun simctl status_bar <udid> clear` and shut down the Simulators this run booted
+   (close the Duo again in Device Hub if it was opened).
 2. Write `raw/<slot>/<locale>/index.json`: file names in order, device name, runtime,
    pixel size, date.
 3. Report a table: slot × locale → captured / failed (reason). Next: `/app-store:enhance <app>`.

@@ -1,5 +1,5 @@
 ---
-description: Turn raw Simulator captures into App Store marketing screenshots (frame, background, caption) at the exact iPhone 6.9"/6.3" and iPad 13" sizes
+description: Turn raw Simulator captures into App Store marketing screenshots (frame, background, caption) at the exact iPhone 6.9"/6.3", iPhone Duo outer/inner, iPad 13" and Apple Watch sizes, and build the product-page header and search-results creative assets (iOS 27+) inside Apple's safe areas
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(date*), Bash(mkdir*), Bash(ls*), Bash(cat*), Bash(node*), Bash(npx*), Bash(test*), Bash(cp*), Bash(sips*), Bash(python3*)
 ---
 
@@ -14,10 +14,22 @@ screenshotted by Playwright — the same `docs/store/_tools/render.mjs` that
 |---|---|---|---|
 | `iphone63` | **1206×2622** | `appstore-phone.html` (`scale` 0.9136) | required |
 | `iphone69` | **1320×2868** | `appstore-phone.html` (`scale` 1) | optional |
+| `duo-outer` | **1398×2034** | `appstore-duo.html`: `fs` 96, device `dt` 470, `dw`×`dh` 1040×1513 (the capture's own 0.687 ratio, nothing cropped) | required (owner rule: every app ships Duo-ready) |
+| `duo-inner` | **2853×2007** (landscape — the Simulator opens that way; 2007×2853 portrait is also accepted) | `appstore-duo.html`: `fs` 120, device `dt` 520, `dw`×`dh` 1960×1379 | required (owner rule) |
+
+`appstore-duo.html` = the phone template's headline/sub/device with every length a job var
+(`w`, `h`, `fs`, `dt`, `dw`, `dh`) and the device box in the capture's ratio; write it when
+missing. Both displays upload as one `APP_IPHONE_DUO` set (outer 01–03, inner 04–06).
 | `ipad13` | **2064×2752** | `appstore-ipad.html` | required when the app runs on iPad |
+| `watch` | **416×496** (or 422×514) | none — `plain`: the capture with its alpha removed. Apple shows Watch shots as bare screens; a frame or caption at this size is unreadable | required when the app ships a Watch app |
 
 App Store Connect rejects any other size for a slot. Output is PNG or JPEG, RGB, **no
-alpha** (`format: "jpeg"` guarantees that).
+alpha** (`format: "jpeg"` guarantees that). Both Duo slots upload into the **one** iPhone Duo
+set (`APP_IPHONE_DUO`) — order the files so the set reads as one story (e.g. outer
+`01–03`, inner `04–06`).
+
+Creative assets (product page header, search results) are a separate output: see
+"Creative assets" below.
 
 ## Arguments
 
@@ -31,6 +43,8 @@ alpha** (`format: "jpeg"` guarantees that).
 | `--screen <id>` | Only this screen. |
 | `--png` | PNG instead of JPEG. |
 | `--dry-run` | Write the job file and stop. |
+| `--creative` | Only the header / search-results assets. |
+| `--no-creative` | Skip them (default: build them when `raw/creative/` exists). |
 
 ## Absolute rules
 
@@ -142,11 +156,113 @@ Existing template files are the owner's; never overwrite them.
    the same layout twice in a row.
 3. Run from the project root: `node docs/store/_tools/render.mjs docs/store/<app>/appstore/.jobs.json`.
 
+## Creative assets — product page header and search results
+
+Since iOS 27 / iPadOS 27 the App Store shows a **header** at the top of the product page and a
+**search-results** asset in place of the first screenshots (also used when the app is
+featured). Optional — without them search results show events, previews and screenshots —
+but they are the largest thing a visitor sees, so build them by default. Specs from Apple's
+*Creative assets specifications* page (read 2026-12-21; re-check before a release — the API
+reference `GET /v1/appAssetLibraryRefData` is authoritative for accepted sizes):
+
+| Asset | Aspect | Size (px) | Art safe area (w×h at x,y) | Format |
+|---|---|---|---|---|
+| `header` | 21:9 | **3840×1646** | 1646×661 at 1097,493 | **PNG** |
+| `search` | 3:2 | **3840×2560** (min 1920×1280) | 2168×1030 at 836,765 (on 3840×2560) | PNG or JPEG |
+| `universal` (one image for both) | 16:9 | **5244×2950** | 1402×962 at 1921,660 (above centre) | **PNG** |
+
+- No alpha, no transparency. Everything outside the safe area is **auxiliary art** —
+  atmosphere and background that may be cropped on any device or orientation.
+- Video (5–30 s, 30/60 fps, `.mov/.m4v/.mp4`, same sizes, muted by default, loops) is allowed
+  for header and search; this command makes still images only.
+- Apple's guidance: **one clear idea**; the header sets the tone for a first-time visitor
+  (brand, season, new content); the **search asset states the obvious** — what the app is,
+  ideally showing the real interface or gameplay. Text only as a short phrase that adds to the
+  picture, **localized for every locale**. Never: prices, discounts, URLs, ©, unearned awards
+  or Apple recognitions, other platforms or stores, anything below a **4+** rating (even when
+  the app is rated higher). The same 2.3 rules as screenshots apply.
+
+Default set per locale: `header.png` + `search.png` (two images let the header carry the brand
+and the search asset the UI). `theme.yml` `creative: universal` makes one `universal.png`
+instead.
+
+1. **Inputs**: theme, the app icon (1024), `raw/creative/<locale>/<id>.png` from
+   `/app-store:capture`, or the slot capture `creative:` in `screens.yml` points to (portrait
+   phone UI fits the search safe area beside the icon and phrase), and `creative:` in
+   `captions.<locale>.yml`:
+   ```yaml
+   creative: { header: "Roll. Bank. Win.", search: "Classic 10000 dice, offline" }
+   ```
+   (≤ 5 words each; empty string = no text).
+2. **Template** `docs/store/_tools/templates/appstore-creative.html` (write if missing; the
+   owner's copy is never overwritten). One template, three `kind`s; every length comes from
+   the job's `w`, `h` and safe area `sx`, `sy`, `sw`, `sh`, so nothing important can fall
+   outside it:
+   ```html
+   <!doctype html>
+   <html><head><meta charset="utf-8">
+   <link href="https://fonts.googleapis.com/css2?family={{font}}:wght@600;800&display=swap" rel="stylesheet">
+   <style>
+     html, body { margin: 0; width: {{w}}px; height: {{h}}px; overflow: hidden; }
+     body { position: relative; font-family: "{{font}}", -apple-system, system-ui, sans-serif; color: {{text}};
+            background: radial-gradient(70% 90% at 50% 40%, {{bg1}} 0%, {{bg2}} 100%); }
+     /* auxiliary art: soft light and a pattern that may be cropped anywhere */
+     body::before { content: ""; position: absolute; inset: 0; opacity: .22;
+            background: radial-gradient(circle at 20% 30%, {{accent}} 0, transparent 35%),
+                        radial-gradient(circle at 85% 75%, {{accent}} 0, transparent 30%); }
+     .safe { position: absolute; left: {{sx}}px; top: {{sy}}px; width: {{sw}}px; height: {{sh}}px;
+            display: flex; align-items: center; justify-content: center; gap: calc({{sh}}px * .08); }
+     .icon { height: calc({{sh}}px * .62); aspect-ratio: 1; border-radius: 22.37%; overflow: hidden;
+            box-shadow: 0 calc({{sh}}px*.04) calc({{sh}}px*.1) rgba(0,0,0,.4); flex: none; align-self: flex-start; width: auto; }
+     .icon img { width: 100%; height: 100%; display: block; }
+     .phrase { font-weight: 800; font-size: calc({{sh}}px * .16); line-height: 1.05; max-width: 55%; }
+     .shot { height: 100%; border-radius: calc({{sh}}px * .05); overflow: hidden; flex: none;
+            box-shadow: 0 calc({{sh}}px*.04) calc({{sh}}px*.12) rgba(0,0,0,.45); }
+     .shot img { height: 100%; display: block; }
+     .search .icon { height: calc({{sh}}px * .34); }
+     .search .side { display: flex; flex-direction: column; gap: calc({{sh}}px*.06); max-width: 34%; }
+     .search .phrase { font-size: calc({{sh}}px * .11); max-width: none; }
+     /* header / universal: big icon + phrase. search: small icon and phrase in a column + the UI. */
+     .header .shot, .universal .shot, .header .side .icon, .universal .side .icon { display: none; }
+     .search > .safe > .icon { display: none; }
+     .guides .safe { outline: 6px dashed #ff2d55; }      /* check render only, never uploaded */
+   </style></head>
+   <body class="{{kind}} {{guides}}">
+     <div class="safe">
+       <div class="icon"><img src="{{icon}}" alt=""></div>
+       <div class="side"><div class="icon"><img src="{{icon}}" alt=""></div>
+         <div class="phrase" data-check="phrase">{{phrase}}</div></div>
+       <div class="shot"><img src="{{shot}}" alt=""></div>
+     </div>
+   </body></html>
+   ```
+   `kind` = `header` or `universal` → icon + phrase; `search` → icon and phrase stacked on the
+   left, the UI capture on the right.
+3. **Jobs** (`.creative-jobs.json`), per locale, `format: "png"`:
+   `header` → `w` 3840 `h` 1646 `sx` 1097 `sy` 493 `sw` 1646 `sh` 661;
+   `search` → `w` 3840 `h` 2560 `sx` 836 `sy` 765 `sw` 2168 `sh` 1030 (`images.shot` =
+   `raw/creative/<locale>/<id>.png` or `raw/<device>/<locale>/NN-<id>.png`); `universal` → `w` 5244 `h` 2950 `sx` 1921 `sy` 660
+   `sw` 1402 `sh` 962. Out: `out/creative/<locale>/<kind>.png`.
+4. **Check render**: the same jobs with `guides: "guides"` to `out/creative/_check/` —
+   open each, every icon, word and UI edge must sit inside the dashed box. Then the real
+   render; `sips -g pixelWidth -g pixelHeight -g hasAlpha` → exact size, `hasAlpha: no`
+   (PNG from Playwright has no alpha on an opaque page; if `sips` says `yes`, re-save with
+   `sips -s format png -s formatOptions default` after flattening:
+   `sips -s format jpeg … && sips -s format png …`).
+5. Hand-made key art from the owner (Apple's Figma/Photoshop/Pixelmator templates at
+   `developer.apple.com/app-store/asset-best-practices/`) always wins: put it at
+   `out/creative/<locale>/<kind>.png`, run only the size/alpha check, and skip the render.
+
+Upload is `/app-store:connect` Step 8 (Asset Library image → placement
+`PRODUCT_PAGE_HEADER_ASSET` / `APP_STORE_SEARCH_RESULTS_ASSET`, group `DEFAULT_PROFILE`);
+check the result in App Store Connect's **Preview** for every device before submitting.
+
 ## Step 4 — Verify and report
 
 1. Open every image. `sips -g pixelWidth -g pixelHeight -g hasAlpha` on one per slot: exact
    size, `hasAlpha: no`.
-2. Write `out/<slot>/<locale>/index.json` (files in order, style, date).
+2. Write `out/<slot>/<locale>/index.json` (files in order, style, date). Duo: the outer
+   and inner files must not share a number, so the combined set keeps its order.
 3. Report slot × locale × screen → headline, layout, file. Then: App Store Connect order =
    file order; up to 10 per slot per locale; the first three are what search results show.
    Next: `/app-store:listing <app>` copies them next to the metadata.

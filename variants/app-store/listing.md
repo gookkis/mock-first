@@ -130,8 +130,11 @@ must be **200** after redirects, and the page title must be the app's (a site th
 Copy `out/<slot>/<locale>/*` to `docs/store/<app>/appstore/screenshots/<locale>/<slot>/`
 (keeping the order prefix). The API's display types still carry old names: the large iPhone
 set uploads as `APP_IPHONE_67`, the medium one as `APP_IPHONE_61`, iPad 13" as
-`APP_IPAD_PRO_3GEN_129` — confirm the mapping with `asc screenshots sizes --all` before an
-upload, never guess it. Every file: no alpha (`sips -g hasAlpha` → `no`), 1–10 per slot. Missing slots are listed in `connect.md` under
+`APP_IPAD_PRO_3GEN_129`, **both iPhone Duo slots together as `APP_IPHONE_DUO`** (copy
+`duo-outer` and `duo-inner` into one `screenshots/<locale>/duo/` folder, order kept), Apple
+Watch as `APP_WATCH_SERIES_10` (416×496) or `APP_WATCH_ULTRA` (422×514) — confirm the mapping
+with `asc screenshots sizes --all` before an upload, never guess it. Creative assets:
+`out/creative/<locale>/*.png` → `docs/store/<app>/appstore/creative/<locale>/`. Every file: no alpha (`sips -g hasAlpha` → `no`), 1–10 per slot. Missing slots are listed in `connect.md` under
 "Release readiness".
 
 ## Step 5 — Scan for the declarations
@@ -212,7 +215,7 @@ Manual (first release) | Automatic | Scheduled … · Phased release for updates
 - …
 
 ## Release readiness
-- [ ] Support / privacy URLs 200 · [ ] screenshots per required slot per locale · [ ] IAP review screenshots …
+- [ ] Support / privacy URLs 200 · [ ] screenshots per required slot per locale (iPhone, **iPhone Duo**, iPad, Watch when shipped) · [ ] header + search-results assets per locale · [ ] IAP review screenshots …
 ```
 
 Count the notes: `python3 -c "import sys;print(len(open(sys.argv[1]).read()))" notes.txt`.

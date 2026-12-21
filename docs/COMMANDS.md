@@ -441,7 +441,7 @@ team, bundle ids, versions and deployment target. Read-only.
 
 ### `/app-store:ship`
 
-signing → privacy page → AdMob → keywords → listing → iPhone 6.3"/6.9" + iPad 13" captures →
+signing → privacy page → AdMob → keywords → listing → iPhone 6.3"/6.9" + iPhone Duo + iPad 13" (+ Watch) captures →
 enhance → App Store Connect → upload, TestFlight, Submit for Review.
 
 | Argument | Meaning |
@@ -471,7 +471,9 @@ AdMob iOS app + one unit per format the code loads (Chrome), ids in the git-igno
 ### `/app-store:capture`
 
 Simulator captures per locale at native store sizes: iPhone 6.3" (1206×2622, required),
-6.9" (1320×2868), iPad 13" (2064×2752). Screens reached by deep link, a DEBUG launch argument
+6.9" (1320×2868), iPhone Duo outer 1398×2034 + inner 2853×2007 (every app), iPad 13"
+(2064×2752), Apple Watch 416×496 (with a Watch app), and landscape UI for the header and
+search-results assets. Screens reached by deep link, a DEBUG launch argument
 or a UI test, listed in `docs/store/<app>/appstore/screens.yml`.
 
 | Argument | Meaning |

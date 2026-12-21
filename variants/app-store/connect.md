@@ -146,15 +146,31 @@ Only products the code queries (grep `Product.products(for:`, the `.storekit` fi
 3. Screenshots per locale and slot: `asc screenshots validate --path <dir>` then
    `asc screenshots upload` (see `--help` for the version-localization and display-type
    flags; display types as in `/app-store:listing` Step 4). Order = file order. Read back with
-   `asc screenshots list`.
+   `asc screenshots list`. The iPhone Duo set (`--device-type IPHONE_DUO`) is required for
+   every app (owner rule); the Watch set when the app ships a Watch app.
+   **Creative assets** (`creative/<locale>/header.png`, `search.png` or `universal.png`):
+   `asc asset-library images upload --app <APP_ID> --file <png>` (waits for processing), then
+   per version localization `asc asset-library placements create --version-localization-id <LOC_ID> --image-id <IMG_ID> --placement-type PRODUCT_PAGE_HEADER_ASSET --placement-group DEFAULT_PROFILE`
+   and `… --placement-type APP_STORE_SEARCH_RESULTS_ASSET …` (the universal image goes into
+   both). Read back with `asc asset-library placements list --version-localization-id <LOC_ID>`.
+   They are reviewed with the version. Then open App Store Connect's **Preview** (version
+   page → Header and Search Results) and look at every device and orientation: nothing
+   important cropped.
 4. Copyright, App Review Information (contact, sign-in, notes from `connect.md`):
    `asc review details-for-version` / `details-create` / `details-update` (`--help`).
    Attach the screen recording in Chrome when `connect.md` has one.
 5. Version release option: Manual for a first release (Chrome → version page → "App Store
    Version Release", or the `asc` command `asc search "release type"` finds).
-6. Readiness: `asc validate --app <APP_ID> --version <x.y.z> --platform IOS --output table`.
-   The only expected blocker now is "no build". List every other one with the step that
-   fixes it.
+6. Readiness: `asc validate --app <APP_ID> --version <x.y.z> --platform IOS --output table`
+   and `asc screenshots coverage --app <APP_ID> --version <x.y.z>` (every required set per
+   locale, iPhone Duo and Watch included). The only expected blocker now is "no build". List
+   every other one with the step that fixes it.
+7. Game Center (when the app uses it): every achievement needs an image in **every**
+   localization (`asc game-center achievements images upload --localization-id …`; reuse the
+   existing image — an image already present cannot be uploaded again), and
+   `com.apple.developer.game-center` must be in **every** app executable of the build (Watch
+   app included). App Store Connect only reports these when the version is added to a review
+   submission.
 
 ## Step 9 — Report
 
