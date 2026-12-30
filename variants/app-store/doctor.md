@@ -42,6 +42,7 @@ apple:
   asc_issuer_id: 00000000-0000-0000-0000-000000000000
   asc_key_path: ~/.appstoreconnect/private_keys/AuthKey_XXXXXXXXXX.p8   # path only, never the key
   support_url: https://example.com/support/
+  marketing_url: https://example.com      # developer website; its domain serves /app-ads.txt (AdMob)
   privacy_url: https://example.com/apps/{slug}/privacy-policy/
   review_contact: { first: Ana, last: Example, phone: "+62 812 0000 0000", email: review@example.com }
   copyright: "{year} Example Studio"

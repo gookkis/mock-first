@@ -44,7 +44,7 @@ live app use `/app-store:release` directly.
 |---|---|---|---|
 | 1 | Signing | `/app-store:signing <app>` | Release export signed `Apple Distribution`, App Store profile, capabilities match |
 | 2 | Privacy page | `/portfolio:privacy <app>` when the publisher's site is the portfolio site, else the owner's page | `apple.privacy_url` and the support URL return **200** with the app's title |
-| 3 | AdMob | `/app-store:admob <app> --gdpr` | real ids in the Release Info.plist; ATT + UMP before ads. Skip when no ads |
+| 3 | AdMob | `/app-store:admob <app> --gdpr` | real ids in the Release Info.plist; ATT + UMP before ads; `app-ads.txt` answers 200 and `marketingUrl` is set for every locale. Skip when no ads |
 | 4 | Keywords | `/app-store:keywords <app> --names` | a report per storefront; name/subtitle/keywords drafted |
 | 5 | Listing + answer sheet | `/app-store:listing <app>` | metadata within budget per locale; `connect.md`; privacy manifest complete |
 | 6 | Captures | `/app-store:capture <app>` | `raw/iphone63`, `raw/iphone69`, `raw/duo-outer` + `raw/duo-inner` (always — every app ships Duo-ready), `raw/ipad13` (if iPad), `raw/watch` (if a Watch app), `raw/creative` per locale, every image looked at |
@@ -59,5 +59,6 @@ Rebuild after step 3 — a build made before the AdMob ids carries test ids.
 
 One table: step → result → ids/paths → owner action left. Then what comes next: the first
 review (often a 2.1 information request for a new account — `/app-store:review <app> --reply`),
-release on approval with `/app-store:review <app> --release`, link AdMob to the live listing,
+release on approval with `/app-store:review <app> --release`, link AdMob to the live listing
+and verify it (`/app-store:admob` Step 6.3),
 and `/app-store:aso <app>` after the first week.

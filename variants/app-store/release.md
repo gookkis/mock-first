@@ -1,6 +1,6 @@
 ---
 description: Cut an App Store release — preflight, archive, upload with the API key, wait for processing, TestFlight, attach the build (and first IAPs), validate, and Submit for Review. Also handles updates to a live app with phased release.
-allowed-tools: Read, Edit, Glob, Grep, Bash(date*), Bash(cat*), Bash(ls*), Bash(cp*), Bash(mkdir*), Bash(grep*), Bash(find*), Bash(du*), Bash(git fetch*), Bash(git log*), Bash(git status*), Bash(git check-ignore*), Bash(xcodegen*), Bash(xcodebuild*), Bash(xcrun simctl*), Bash(xcrun altool*), Bash(codesign*), Bash(plutil*), Bash(sips*), Bash(strings*), Bash(swift test*), Bash(asc builds*), Bash(asc publish*), Bash(asc release*), Bash(asc review*), Bash(asc submit*), Bash(asc validate*), Bash(asc versions*), Bash(asc status*), Bash(asc testflight*), Bash(asc iap*), Bash(asc subscriptions*), Bash(asc metadata*)
+allowed-tools: Read, Edit, Glob, Grep, Bash(date*), Bash(cat*), Bash(ls*), Bash(cp*), Bash(mkdir*), Bash(grep*), Bash(find*), Bash(du*), Bash(git fetch*), Bash(git log*), Bash(git status*), Bash(git check-ignore*), Bash(xcodegen*), Bash(xcodebuild*), Bash(xcrun simctl*), Bash(xcrun altool*), Bash(codesign*), Bash(plutil*), Bash(sips*), Bash(strings*), Bash(swift test*), Bash(asc builds*), Bash(asc publish*), Bash(asc release*), Bash(asc review*), Bash(asc submit*), Bash(asc validate*), Bash(asc versions*), Bash(asc status*), Bash(asc testflight*), Bash(asc iap*), Bash(asc subscriptions*), Bash(asc metadata*), Bash(asc localizations list*), Bash(curl -s*)
 ---
 
 # Release — from source to "Waiting for Review"
@@ -56,6 +56,9 @@ not name, no price change, no release to the public — on approval a Manual rel
    - `PrivacyInfo.xcprivacy` present in the target, `plutil -lint` OK, reasons for every
      Required Reason API (`grep -r "UserDefaults\|@AppStorage\|creationDate\|modificationDate\|systemUptime\|volumeAvailableCapacity"`).
    - App icon 1024 without alpha.
+   - **App with AdMob ads** (`GADApplicationIdentifier` in the Info.plist): `marketingUrl` set
+     in every locale of the version, and `https://<its domain>/app-ads.txt` answers 200 with
+     the publisher's line (`/app-store:admob` Step 6). Live versions lock the field.
    - No `Android`, `Google Play`, `Play Store`, `TODO`, `lorem`, `coming soon` in user-facing
      strings (`Localizable.xcstrings`, `.strings`, SwiftUI literals).
    - Account creation → in-app deletion exists; third-party login → Sign in with Apple; IAP →

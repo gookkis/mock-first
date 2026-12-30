@@ -1,6 +1,6 @@
 ---
-description: Create the AdMob iOS app and one ad unit per format the code loads, through the user's signed-in Chrome, then wire the ids, SKAdNetwork list, App Tracking Transparency and consent (UMP) into the iOS build and prove the Release build carries real ids
-allowed-tools: Read, Edit, Glob, Grep, Bash(date*), Bash(cat*), Bash(grep*), Bash(ls*), Bash(find*), Bash(git check-ignore*), Bash(xcodegen*), Bash(xcodebuild*), Bash(plutil*), Bash(/usr/libexec/PlistBuddy*)
+description: Create the AdMob iOS app and one ad unit per format the code loads, through the user's signed-in Chrome, then wire the ids, SKAdNetwork list, App Tracking Transparency and consent (UMP) into the iOS build, prove the Release build carries real ids, and set up app-ads.txt verification (Marketing URL)
+allowed-tools: Read, Edit, Glob, Grep, Bash(date*), Bash(cat*), Bash(grep*), Bash(ls*), Bash(find*), Bash(git check-ignore*), Bash(xcodegen*), Bash(xcodebuild*), Bash(plutil*), Bash(/usr/libexec/PlistBuddy*), Bash(curl -s*), Bash(asc versions list*), Bash(asc localizations*)
 ---
 
 # AdMob (iOS) — app, ad units, ATT, SKAdNetwork, consent
@@ -13,7 +13,7 @@ twin (own app id `ca-app-pub-…~…`, own ad units), even with the same name.
 | Argument | Meaning |
 |---|---|
 | `<app>` | Required. |
-| `--gdpr` | Also attach the app to the published GDPR consent message and the IDFA explainer message (Step 6). |
+| `--gdpr` | Also attach the app to the published GDPR consent message and the IDFA explainer message (Step 7). |
 | `--no-build` | Skip Step 5. |
 
 ## Absolute rules
@@ -70,17 +70,42 @@ Archive Release (as `/app-store:release` Step 2), then
 `plutil -p <archive>/Products/Applications/<App>.app/Info.plist | grep -E "GADApplicationIdentifier|ADMOB|NSUserTracking"`:
 the real app id, never `3940256099942544`. Debug build: the test id.
 
-## Step 6 — Messages (`--gdpr`)
+## Step 6 — app-ads.txt and the Marketing URL (every app with ads)
+
+AdMob verifies an app through `app-ads.txt` on the developer website named in its store
+listing; until then "Apps won't be able to fully serve ads"
+(https://support.google.com/admob/answer/14538460). On the App Store that website is the
+version page's **Marketing URL** (https://support.google.com/admob/answer/9363762), **not**
+the Support URL and not a field in App Information.
+
+1. The file: `curl -s -w '\n%{http_code}\n' https://<domain>/app-ads.txt` → 200 and the line
+   `google.com, pub-<publisher id>, DIRECT, f08c47fec0942fa0`, with the same `pub-` number as
+   the app id. AdMob uses only the host name: it drops `www.`, ignores the path and tries at
+   most one subdomain level. Missing → owner action: publish it at the root of the site.
+2. The field: `apple.marketing_url` from `publisher.yml` (e.g. `https://example.com`, without
+   `/app-ads.txt`) as `marketingUrl` in **every** locale of `metadata/version/<version>/`.
+   By version state:
+   - *Prepare for Submission*: `/app-store:connect <app> --only version` pushes it.
+   - *Waiting for Review*: `asc localizations update --id <LOC_ID> --marketing-url <url>` per
+     locale; the version stays in the queue (checked 2026-12-28). Never pull the submission.
+   - *Ready for Distribution*: locked. It needs a new version with a new build and a review;
+     the code may be the same (`/app-store:release <app>`).
+3. After that version is live: the App Store page shows **Developer Website**
+   (`sellerUrl` in `https://itunes.apple.com/lookup?id=<APP_ID>`). Then AdMob → Apps → the
+   app, linked to its App Store listing → App settings → **Verify app** → **Check for
+   updates**. A crawl can take 24 hours; on low traffic, longer.
+
+## Step 7 — Messages (`--gdpr`)
 
 AdMob → Privacy & messaging → **European regulations** message: add this app to the
 published message (create it once per account if none — the owner reviews the text); **IDFA
 explainer** message (shown before the ATT prompt): add the app. Publish. Read back.
 
-## Step 7 — Report and hand-off
+## Step 8 — Report and hand-off
 
-App id, unit ids per format, where they live, Info.plist keys, ATT + UMP order, Release
+App id, unit ids per format, app-ads.txt and Marketing URL state, where they live, Info.plist keys, ATT + UMP order, Release
 check result. Then the declarations this creates — `/app-store:listing` must reflect them:
 App Privacy (Identifiers → Device ID; Usage Data → Advertising data, Product interaction;
 Diagnostics; "Used to Track You" when ATT is requested), `PrivacyInfo.xcprivacy`
 (`NSPrivacyTracking` true + Google's tracking domains when tracking), age rating
-"Advertising" yes. Link AdMob to the App Store listing once the app is live.
+"Advertising" yes. Link AdMob to the App Store listing once the app is live, then verify it (Step 6.3).

@@ -59,7 +59,7 @@ label, the manifest and what the binary does — a mismatch is the most common r
 ## Step 1 — Gather
 
 1. The app: target, bundle id, version/build, device family, deployment target, languages.
-2. `publisher.yml` → `apple:` (seller, support/privacy URLs, copyright, review contact, dsa).
+2. `publisher.yml` → `apple:` (seller, support/marketing/privacy URLs, copyright, review contact, dsa).
 3. Latest `docs/store/<app>/appstore/keywords.*.md` (run `/app-store:keywords` first when none).
 4. PRD / README for what the app does; the Android twin's `docs/store/<app>/listing.md` and
    `console.md` when they exist (`--from`) — reuse facts, rewrite the copy (Play's 80-char
@@ -86,7 +86,9 @@ For each locale, in this order:
 - **What's New**: for an update, plain sentences about what changed for the user. For 1.0 the
   field is hidden.
 - **Support URL** (required, must load and show a way to contact), **Marketing URL**
-  (optional), **Privacy policy URL** (required, per locale allowed).
+  (optional for Apple, **required in every locale when the app shows AdMob ads**: it is the
+  "Developer Website" where AdMob looks for `app-ads.txt` — `apple.marketing_url` from
+  `publisher.yml`, the publisher's own domain; see `/app-store:admob` Step 6), **Privacy policy URL** (required, per locale allowed).
 
 ## Step 3 — Files
 

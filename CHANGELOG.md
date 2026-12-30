@@ -1,5 +1,15 @@
 # Changelog
 
+## app-store 0.3.1 — 2026-12-28
+
+### Added
+
+- **Marketing URL for every app with AdMob ads**: AdMob verifies an app through `app-ads.txt`
+  on the website in the App Store's Marketing URL field, which is locked once a version is
+  live. `admob` has a new Step 6 (file, field per version state, verification), `listing`
+  writes `marketingUrl` in every locale from `apple.marketing_url`, `connect` reads it back,
+  and `release` stops when it is missing.
+
 ## app-store 0.3.0 · play-store 0.8.5 — 2026-12-21
 
 ### Added

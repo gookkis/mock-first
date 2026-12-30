@@ -143,6 +143,11 @@ Only products the code queries (grep `Product.products(for:`, the `.storekit` fi
    live app, create it (`asc versions create --help`) with the `MARKETING_VERSION`.
 2. Text: `asc metadata push --app <APP_ID> --version <x.y.z> --platform IOS --dir docs/store/<app>/appstore/metadata --dry-run --output table`,
    then without `--dry-run`. Read back with `asc metadata pull` into a temp folder and diff.
+   **App with AdMob ads: every locale must read back a `marketingUrl`**
+   (`asc localizations list --version <VERSION_ID> --output json`); one empty locale is a stop.
+   The field is locked once the version is live, so a miss costs a new version, build and
+   review. While the version is *Waiting for Review* it can still be set, and the version keeps
+   its place in the queue: `asc localizations update --id <LOC_ID> --marketing-url <url>`.
 3. Screenshots per locale and slot: `asc screenshots validate --path <dir>` then
    `asc screenshots upload` (see `--help` for the version-localization and display-type
    flags; display types as in `/app-store:listing` Step 4). Order = file order. Read back with
